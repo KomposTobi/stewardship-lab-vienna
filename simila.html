@@ -9607,12 +9607,12 @@ var PlanCore = function() {
       else if (/^wiese$/i.test(f.props.belag || "")) cl = KL.WIESE;
       var wk = wl[f.props.grf_code];
       var psi = f.props.abflussbeiwert != null ? +f.props.abflussbeiwert : wk && wk.abflussbeiwert != null ? +wk.abflussbeiwert : KLQ[cl].psi;
-      r.idx.forEach(function(kk, i) {
+      r.idx.forEach(function(kk2, i) {
         if (r.fr[i] < mAnt) return;
-        G.cls0[kk] = cl;
-        G.code0[kk] = f.props.grf_code;
-        G.belag0[kk] = f.props.belag || "";
-        G.psi0[kk] = psi;
+        G.cls0[kk2] = cl;
+        G.code0[kk2] = f.props.grf_code;
+        G.belag0[kk2] = f.props.belag || "";
+        G.psi0[kk2] = psi;
       });
     });
     M.roofs = [];
@@ -9622,13 +9622,13 @@ var PlanCore = function() {
       M.featCells["daecher:" + f.id] = r;
       var ri = M.roofs.length;
       M.roofs.push({ fid: f.id, name: f.props.gebaeude || "Dach " + f.id, ziel: f.props.entwaesserung_ziel || "UNBEKANNT", psi: f.props.abflussbeiwert != null ? +f.props.abflussbeiwert : 1, m2: 0, code: f.props.grf_code });
-      r.idx.forEach(function(kk, i) {
+      r.idx.forEach(function(kk2, i) {
         if (r.fr[i] < mAnt) return;
-        G.cls0[kk] = KL.DACH;
-        G.code0[kk] = f.props.grf_code;
-        G.psi0[kk] = M.roofs[ri].psi;
-        G.roof[kk] = ri;
-        if (G.mask[kk]) M.roofs[ri].m2 += G.A;
+        G.cls0[kk2] = KL.DACH;
+        G.code0[kk2] = f.props.grf_code;
+        G.psi0[kk2] = M.roofs[ri].psi;
+        G.roof[kk2] = ri;
+        if (G.mask[kk2]) M.roofs[ri].m2 += G.A;
       });
     });
     M.overlays = [];
@@ -9673,25 +9673,25 @@ var PlanCore = function() {
         return o.f === m1;
       })[0];
       var endP = P.lineEnd(m1.geom);
-      M.m1 = { cells: ov1 ? ov1.cells.idx.filter(function(kk) {
-        return G.mask[kk];
+      M.m1 = { cells: ov1 ? ov1.cells.idx.filter(function(kk2) {
+        return G.mask[kk2];
       }) : [], end: P.cellAt(G, endP[0], endP[1]), phase: P.featurePhase(m1) };
     }
     var m2 = Ls.W16_mulden_notwasserwege ? Ls.W16_mulden_notwasserwege.features.filter(function(f) {
       return f.props.massnahme === "r2_transportmulde" && f.geom;
     })[0] : null;
     if (m2) {
-      var c2 = P.rasterizeGeom(G, m2.geom, { puffer: 0.5 }).idx.filter(function(kk) {
-        return G.mask[kk] && G.roof[kk] < 0;
+      var c2 = P.rasterizeGeom(G, m2.geom, { puffer: 0.5 }).idx.filter(function(kk2) {
+        return G.mask[kk2] && G.roof[kk2] < 0;
       }), e2 = P.lineEnd(m2.geom), ek = P.cellAt(G, e2[0], e2[1]);
       var tset = {};
       M.overlays.forEach(function(ov) {
-        if (ov.o.teich) ov.cells.idx.forEach(function(kk) {
-          tset[kk] = 1;
+        if (ov.o.teich) ov.cells.idx.forEach(function(kk2) {
+          tset[kk2] = 1;
         });
       });
-      c2 = c2.filter(function(kk) {
-        return !tset[kk];
+      c2 = c2.filter(function(kk2) {
+        return !tset[kk2];
       });
       var endK = c2.slice().sort(function(a, b) {
         var pa = P.cellXY(G, a), pb = P.cellXY(G, b);
@@ -9705,8 +9705,8 @@ var PlanCore = function() {
         return re.test(x.props.name || "");
       })[0];
       if (!f) return null;
-      return { name: f.props.name, fid: f.id, x: f.geom.coordinates[0], y: f.geom.coordinates[1], cells: P.rasterizeGeom(G, f.geom, { puffer: w("pflege.kontrolle_radius"), sub: 2 }).idx.filter(function(kk) {
-        return G.mask[kk];
+      return { name: f.props.name, fid: f.id, x: f.geom.coordinates[0], y: f.geom.coordinates[1], cells: P.rasterizeGeom(G, f.geom, { puffer: w("pflege.kontrolle_radius"), sub: 2 }).idx.filter(function(kk2) {
+        return G.mask[kk2];
       }) };
     }
     M.pegel = { test: ptCells(/Pegelrohr P1/), kontrolle: ptCells(/Kontrolle/) };
@@ -9720,11 +9720,12 @@ var PlanCore = function() {
       }).join("; ") + ". Ab dann ist der Vorher/Nachher-Vergleich ungültig." + (vs ? " Vorschlag gleiche Hanglage: x " + vs.x.toFixed(2) + " / y " + vs.y.toFixed(2) + " (" + vs.dSchlitz.toFixed(1) + " m zum nächsten Schlitz, ΔHöhe zu P1 " + vs.dz.toFixed(2) + " m). Im Reiter Dynamik wählbar." : "") });
     }
     M.trees = [];
+    var kk = { n: 0 };
     (Ls.baeume ? Ls.baeume.features : []).forEach(function(f) {
       var p = f.props;
       if (!f.geom || p.zustand === "bestand_entfaellt") return;
       var c3 = f.geom.coordinates, innen = P.pointInGeom(c3[0], c3[1], gr) && M.aus.indexOf(String(p.nr)) < 0;
-      M.trees.push(mkTree({ id: "baeume:" + f.id, layer: "baeume", fid: f.id, nr: p.nr, x: c3[0], y: c3[1], art: p.art_botanisch, typ: p.baumtyp, d0: +p.kronendurchmesser_m || w("pflanzen.krone_standard"), dmax: p.kronendurchmesser_ausgewachsen_m ? +p.kronendurchmesser_ausgewachsen_m : null, h0: p.hoehe_m ? +p.hoehe_m : null, vit: 1, innen, grf: p.grf_code }, Q));
+      M.trees.push(mkTree({ id: "baeume:" + f.id, layer: "baeume", fid: f.id, nr: p.nr, x: c3[0], y: c3[1], art: opt.artZuordnung && opt.artZuordnung["baeume:" + f.id] || p.art_botanisch, typ: p.baumtyp, d0: opt.kroneKappe && P.kroneKappe ? P.kroneKappe(opt, Q, +p.kronendurchmesser_m || w("pflanzen.krone_standard"), +p.hoehe_m, kk) : +p.kronendurchmesser_m || w("pflanzen.krone_standard"), dmax: p.kronendurchmesser_ausgewachsen_m ? +p.kronendurchmesser_ausgewachsen_m : null, h0: p.hoehe_m ? +p.hoehe_m : null, vit: 1, innen, grf: p.grf_code }, Q));
     });
     (Ls.P02_obstbaeume_neu ? Ls.P02_obstbaeume_neu.features : []).forEach(function(f) {
       var c3 = f.geom.coordinates, ph = P.featurePhase(f);
@@ -9738,6 +9739,8 @@ var PlanCore = function() {
       var p = f.props, c3 = f.geom.coordinates;
       M.trees.push(mkTree({ id: "ref_baumkataster:" + f.id, layer: "ref_baumkataster", fid: f.id, nr: "Straße " + (p.BAUMNUMMER || f.id), x: c3[0], y: c3[1], art: p.GATTUNG_ART, typ: "laubbaum", d0: Math.max(w("pflanzen.ogd_min").krone, P.klasseMitte(p.KRONENDURCHMESSER_TXT) || +p.kronendurchmesser_m || w("pflanzen.ogd_min").krone), h0: Math.max(w("pflanzen.ogd_min").hoehe, P.klasseMitte(p.BAUMHOEHE_TXT) || +p.hoehe_m || w("pflanzen.ogd_min").hoehe), innen: false }, Q));
     });
+    if (P.artUnbekanntAnwenden && (P.ARTEN_UNB_AN || opt.artZuordnung)) P.artUnbekanntAnwenden(M, opt);
+    if (kk.n) M.log.push("v4.22 Kronen: " + kk.n + " Kronendurchmesser auf " + P.spielParam(Q, "krone.max_d_zu_h") + " × Höhe begrenzt [A]");
     var D = P.makeGrid(bb, w("aufbau.dsm_zelle"), w("aufbau.dsm_rand"));
     D.zg = new Float32Array(D.n);
     D.bld = new Float32Array(D.n).fill(-1e9);
@@ -9757,8 +9760,8 @@ var PlanCore = function() {
       if (!f.geom || !(top > 0)) return;
       M.nGeb++;
       var r = P.rasterizeGeom(D, f.geom, { sub: 2 });
-      r.idx.forEach(function(kk, i) {
-        if (r.fr[i] >= 0.5 && top > D.bld[kk]) D.bld[kk] = top;
+      r.idx.forEach(function(kk2, i) {
+        if (r.fr[i] >= 0.5 && top > D.bld[kk2]) D.bld[kk2] = top;
       });
     });
     M.D = D;
@@ -12954,7 +12957,20 @@ var PlanCore = function() {
         WIESE: { termine: [{ m: 4, d: 1 }, { m: 9, d: 1 }], h: 0.12, sack: false, pfad: "liegen", geraet: "rasenmaeher_elektro" }
       },
       text: "v4.20 (opt.pflegeMuster): Projektleitung’ Pflegemuster der letzten Jahre als Vorlage, ausdrücklich Annahme [A] (FB-149: „nimms bitte als Annahme und nicht Wahrheit“). Rasen 4 Schnitte April, Mai, Juni, Oktober (je Monatsmitte [A]), 6 cm, mit Sack (Ziel nächstgelegene Mulchscheibe/Kompost [P]). Hangwiese 2 Schnitte Mai, Oktober, 12 cm, ohne Sack, auf der Fläche gemulcht [P]. Beide mit demselben 60-cm-Elektromäher [P] (vorher Hangwiese Motorsense). Gilt nur für Mahd-Routinen der Klassen RASEN/WIESE ohne eigene Termine."
-    }
+    },
+    // v4.22 (FB-152): generische Arten für Gehölze ohne erkannte Art (nur mit opt.artUnbekannt); Spielparameter, nie im Kern-Hash.
+    { id: "krone.max_d_zu_h", ohneHash: true, wert: 1.2, u: "–", tag: "A", text: "v4.22 (opt.kroneKappe, DI 15.12.2026): Plausibilitätsgrenze Kronendurchmesser ≤ Faktor × Höhe beim Import von Bestandsbäumen mit hoehe_m (nDSM-Kronen von 14–15,5 m bei 8–11 m Höhe sind meist Strauchmassen). Freistehende Laubbäume ca. 0,6–1,2 [A]." },
+    { id: "artunbekannt.fek_laub", ohneHash: true, wert: 0.5, u: "–", tag: "A", text: "v4.22 (opt.artUnbekannt): Samenmenge der generischen Art „Laubgehölz, Art unbekannt“ relativ zu einer bekannten Art (vorsichtig, Spanne 0,25–1). Vektoren nur Schwerkraft (spiel.lambda_schwerkraft_m) und Vogel (spiel.lambda_vogel_m), kein Wind, keine Ausläufer." },
+    { id: "artunbekannt.fek_nadel", ohneHash: true, wert: 0.3, u: "–", tag: "A", text: "v4.22: Samenmenge „Nadelgehölz, Art unbekannt“ (nur Schwerkraft; Wind bewusst aus, Spanne 0,1–1)." },
+    { id: "artunbekannt.reife_a", ohneHash: true, wert: 15, u: "a", tag: "A", text: "v4.22: Reifealter der generischen Arten (Spanne 8–25); Bestandsbäume gelten als reif, die Reife wirkt auf Jungwuchs." },
+    { id: "artunbekannt.hmax_m", ohneHash: true, wert: 20, u: "m", tag: "A", text: "v4.22: Höchsthöhe des generischen Jungwuchses (Bestand: aus hoehe_m und Baumtyp, Spanne 12–30)." },
+    { id: "artunbekannt.schattentoleranz", ohneHash: true, wert: 0.4, u: "–", tag: "A", text: "v4.22: Schattentoleranz der generischen Arten (Mitte der Artenliste, Spanne 0,2–0,7)." },
+    // v4.21 (FB-150): Mulchringe um Gehölze auf gemähten Flächen. Nur mit opt.mulchringe (und Routinen mit Terminen) wirksam; Spielparameter, nie im Kern-Hash.
+    { id: "mulchring.max_kg_fm_m2", ohneHash: true, wert: 5, u: "kg FM/m²", tag: "P", text: "v4.21 (opt.mulchringe): höchste Auflage frischen Schnittguts im Mulchring [P Projektleitung, Chat 15.12.2026 08:56 Europe/Vienna: „grob 5 kg pro m² oder 5–10 cm Schichtdicke“; darüber anaerob/Fäulnis]. Umrechnung in TM mit kraut.ts (Rasen 0,20 → 1,0 kg TM/m²). Bezug: aktueller Bestand nach Abbau (mit Krautstreu LitK, sonst Lit) [A]. Je Routine als params.ring_max_kg_m2 einstellbar." },
+    { id: "mulchring.r_start_m", ohneHash: true, wert: 0.75, u: "m", tag: "A", text: "v4.21: Radius des Anfangsrings um den Stamm (nur Protokoll „gewachsen“; gefüllt wird immer innen zuerst). 0,75 m ≈ Stammzelle plus direkte Nachbarn bei 1-m-Raster." },
+    { id: "mulchring.r_max_m", ohneHash: true, wert: 2, u: "m", tag: "A", text: "v4.21: Höchstradius, bis zu dem ein voller Ring nach außen wächst (Projektleitung 08:57: „Bzw. wird die Mulchscheibe einfach größer.“). Fester Wert 2 m; mit mulchring.r_max_krone höchstens Kronenradius (Tropflinie). Gilt auch für das Wachstum bestehender Mulchscheiben. Je Routine als params.ring_r_max_m einstellbar (0,5–5)." },
+    { id: "mulchring.r_max_krone", ohneHash: true, wert: true, u: "–", tag: "A", text: "v4.21: Höchstradius zusätzlich auf den Kronenradius d/2 begrenzen (nie unter dem Anfangsring). Begründung: Wurzeln und Schatten unter der Krone; außerhalb wäre es eine Beetfläche." },
+    { id: "mulchring.h_min_m", ohneHash: true, wert: 1, u: "m", tag: "A", text: "v4.21: Gehölze ab dieser Höhe bekommen einen Ring (Keimlinge im Rasen werden gemäht, nicht gemulcht)." }
   ];
   var SPIEL_IDX = {};
   P.SPIEL_PARAMETER.forEach(function(e) {
@@ -13480,6 +13496,7 @@ var PlanCore = function() {
     var ks = !!(P.krautStreuAn && P.krautStreuAn(opt) && Z.zelle.LitK), pool = ks ? "LitK" : "Lit", konto = ks ? "krautEin" : "produziert";
     var sack = P.maehsackAn && P.maehsackAn(opt) && P.routineParam(routine, "sack", false) === true ? [] : null;
     var tM = t._mahdMaske || null;
+    var gemR = !sack && pfad === "mulch" && P.mulchringeAn && P.mulchringeAn(opt) ? new Uint8Array(Z.G.mask.length) : null;
     for (q = 0; q < nm; q++) {
       k = order[q];
       var id = cls[k], ok = id === KL2.RASEN || id === KL2.WIESE || ziel === "alle" && id !== KL2.DACH && id !== KL2.TEICH && id !== KL2.VERS && id !== KL2.BEET;
@@ -13494,6 +13511,7 @@ var PlanCore = function() {
       mass += m;
       nZ++;
       P.stoffAdd(Z, y, "mahdgut", m, P.herkunftName(Z, k));
+      if (gemR) gemR[k] = 1;
       if (sack) {
         sack.push(k, m);
         continue;
@@ -13531,12 +13549,24 @@ var PlanCore = function() {
       return info;
     }
     var capM = P.spielParam(Q, "spiel.cap_mulch"), capB = P.spielParam(Q, "spiel.cap_beet"), vi = {};
-    var gm = verteile(K, Z, P.spielMulchZellen(Z, opt), mass, capM, y, "mahdgut_mulch", vi, ks ? "LitK" : void 0);
-    var rest = mass - gm;
+    var RG = gemR ? P.mulchringeAnlegen(Z, opt, Q, routine, gemR, pool) : null, mz = P.spielMulchZellen(Z, opt), ringRest = mass;
+    if (RG) ringRest = P.mulchringeOhneSack(K, RG, mass, pool);
+    var gm = verteile(K, Z, mz, ringRest, capM, y, "mahdgut_mulch", vi, ks ? "LitK" : void 0);
+    var rest = ringRest - gm;
+    if (RG && rest > 1e-12) {
+      var WS = P.mulchscheibenWachstum(Z, RG, mz, gemR), wi = {};
+      var gw = P.mulchringeProportional(K, Z, RG, WS.liste, rest, pool, wi);
+      if (gw) P.stoffAdd(Z, y, "mahdgut_mulch", gw);
+      gm += gw;
+      rest -= gw;
+      vi.zellen = (vi.zellen || 0) + (wi.zellen || 0);
+      info.scheibe_wachs_m2 = (wi.zellen || 0) * A;
+    }
     if (rest > 0) {
       ST.kompost += rest;
       P.stoffAdd(Z, y, "mahdgut_kompost", rest);
     }
+    if (RG) P.mulchringeAbschluss(Z, y, RG, info);
     info.empf_m2 = (vi.zellen || 0) * A;
     info.empf_kg = gm;
     info.kompost = rest > 0 ? rest : 0;
@@ -14018,6 +14048,7 @@ var PlanCore = function() {
     function rng() {
       return rngJahr ? rngJahr() : Math.random();
     }
+    var rngU = P.ARTEN_UNB_AN && P.artUnbekanntRng ? P.artUnbekanntRng(opt, y) : null;
     function presse(art, vektor) {
       var lam = lambdaVon(Q, P.artEintrag(art), vektor), rmax = lam * 4, feld = new Float32Array(n);
       quellen.forEach(function(s) {
@@ -14033,7 +14064,7 @@ var PlanCore = function() {
         var i1 = Math.min(G.nx - 1, Math.floor((s.x + rmax - G.x0) / G.dx));
         var j0 = Math.max(0, Math.floor((G.y0 - (s.y + rmax)) / G.dx));
         var j1 = Math.min(G.ny - 1, Math.floor((G.y0 - (s.y - rmax)) / G.dx));
-        var wgt = s.deckung || 1, i, j, kk, d, dx, dy;
+        var wgt = (s.deckung || 1) * (a.fek != null ? a.fek : 1), i, j, kk, d, dx, dy;
         for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
           kk = j * G.nx + i;
           if (!G.mask[kk]) continue;
@@ -14088,7 +14119,7 @@ var PlanCore = function() {
             p *= fK;
           }
           if (p <= 0) continue;
-          if (rng() < Math.min(0.85, p)) {
+          if ((rngU && a.unbekannt ? rngU() : rng()) < Math.min(0.85, p)) {
             neueKohorte(art, k, 0.08);
             if (kbBelag && kbBelag[k]) {
               su.keimbett.keimungen++;
@@ -19261,9 +19292,25 @@ var PlanCore = function() {
       return Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
     };
     var nS = 0, weg = 0, mulchKg = 0, kompKg = 0, haufenKg = 0, exportKg = 0, empf = {};
-    function frei(c) {
+    function frei0(c) {
       return pool === "LitK" ? Math.max(0, capM * A - C.Lit[c] - C.LitK[c]) : Math.max(0, capM * A - C.Lit[c]);
     }
+    var RG = null, WS = null, ringKg = 0;
+    if (ziel === "sack_empfaenger" && P.mulchringeAn && P.mulchringeAn(opt)) {
+      var gem = new Uint8Array(G.mask.length);
+      for (i = 0; i < n; i++) gem[paare[2 * i]] = 1;
+      RG = P.mulchringeAnlegen(Z, opt, Q, r, gem, pool);
+      if (RG) {
+        WS = P.mulchscheibenWachstum(Z, RG, mulch, gem);
+        mulch = mulch.concat(WS.liste);
+      }
+    }
+    var frei = WS ? function(c) {
+      var e = WS.eltern[c];
+      if (e == null) return frei0(c);
+      if (frei0(e) > 1e-12) return 0;
+      return RG.frei(c);
+    } : frei0;
     function abliefern(m, k2) {
       nS++;
       if (ziel === "haufen") {
@@ -19283,6 +19330,13 @@ var PlanCore = function() {
         return;
       }
       var rest = m, von = k2, guard = 0;
+      if (RG) {
+        var rs = P.mulchringeSack(K, Z, RG, rest, von, pool);
+        ringKg += rest - rs.rest;
+        weg += rs.weg;
+        rest = rs.rest;
+        if (rest <= 1e-12) return;
+      }
       while (rest > 1e-12 && guard++ < 50) {
         var best = -1, bd = Infinity, bf = 0;
         for (var j = 0; j < mulch.length; j++) {
@@ -19337,6 +19391,13 @@ var PlanCore = function() {
       var cn = P.stoffCN(Q, exportKg, "mahd");
       P.stoffAdd(Z, y, "c_export", cn.c);
       P.stoffAdd(Z, y, "n_export", cn.n);
+    }
+    if (RG) {
+      if (WS) WS.liste.forEach(function(c) {
+        if (empf[c]) RG.wachsZellen = (RG.wachsZellen || 0) + 1;
+      });
+      P.mulchringeAbschluss(Z, y, RG, info);
+      info.scheibe_wachs_m2 = (RG.wachsZellen || 0) * A;
     }
     P.stoffAdd(Z, y, "sack_n", nS);
     P.stoffAdd(Z, y, "sack_weg_m", weg);
@@ -19511,6 +19572,391 @@ var PlanCore = function() {
     var G = R.M.G, cls = R.years && R.years[y] && R.years[y].cls || G.cls0, id = P.KL[kl || "RASEN"], n = 0;
     for (var k = 0; k < G.n; k++) if (G.mask[k] && cls[k] === id) n++;
     return { zellen: n, m2: n * G.dx * G.dx };
+  };
+  P.mulchringeAn = function(opt) {
+    return !!(P.routinenZeitAn(opt) && opt.mulchringe === true);
+  };
+  if (P.UI_STANDARD) P.UI_STANDARD.mulchringe = true;
+  P.mulchringeAnlegen = function(Z, opt, Q, r, gem, pool) {
+    if (!P.mulchringeAn(opt) || P.routineParam(r, "mulchringe", true) === false) return null;
+    var G = Z.G, A = Z.A, C = Z.zelle, dx = G.dx, nx = G.nx, ny = G.ny || Math.round(G.mask.length / nx);
+    var ts = P.maehsackGewichtTM(Q, r).ts;
+    var maxFM = +P.routineParam(r, "ring_max_kg_m2", P.spielParam(Q, "mulchring.max_kg_fm_m2"));
+    var capTM = maxFM * ts * A;
+    var rStart = P.spielParam(Q, "mulchring.r_start_m");
+    var rFest = +P.routineParam(r, "ring_r_max_m", P.spielParam(Q, "mulchring.r_max_m"));
+    var kroneBez = P.spielParam(Q, "mulchring.r_max_krone") === true;
+    var hMin = P.spielParam(Q, "mulchring.h_min_m");
+    var stock = pool === "LitK" && C.LitK ? C.LitK : C.Lit;
+    function frei(c) {
+      return Math.max(0, capTM - stock[c]);
+    }
+    var xy = function(c) {
+      return P.cellXY(G, c);
+    };
+    function nahe(c) {
+      if (gem[c]) return true;
+      var row = Math.floor(c / nx), col = c % nx;
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var rr = row + a, cc = col + b;
+        if (rr >= 0 && rr < ny && cc >= 0 && cc < nx && gem[rr * nx + cc]) return true;
+      }
+      return false;
+    }
+    function zellenUm(x, y, rMax) {
+      var out = [], kc = P.cellAt(G, x, y), row0, col0, s = Math.ceil(rMax / dx) + 1;
+      if (kc == null || kc < 0) return out;
+      row0 = Math.floor(kc / nx);
+      col0 = kc % nx;
+      for (var a = -s; a <= s; a++) for (var b = -s; b <= s; b++) {
+        var rr = row0 + a, cc = col0 + b;
+        if (rr < 0 || rr >= ny || cc < 0 || cc >= nx) continue;
+        var c = rr * nx + cc;
+        if (!gem[c] || !G.mask[c]) continue;
+        var p = xy(c), d = Math.sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y));
+        if (d <= rMax + 1e-9) out.push([d, c]);
+      }
+      out.sort(function(u, v) {
+        return u[0] - v[0] || u[1] - v[1];
+      });
+      return out;
+    }
+    var ringe = [];
+    (Z.pflanzen.baeume || []).forEach(function(t, ti) {
+      if (t.tot || !((t.h || 0) >= hMin)) return;
+      var kc = P.cellAt(G, t.x, t.y);
+      if (kc == null || kc < 0 || !G.mask[kc] || !nahe(kc)) return;
+      var rMax = rFest;
+      if (kroneBez && t.d > 0) rMax = Math.min(rMax, Math.max(rStart, t.d / 2));
+      rMax = Math.max(rStart, rMax);
+      var zl = zellenUm(t.x, t.y, rMax);
+      if (!zl.length) return;
+      ringe.push({ t, k: kc, x: t.x, y: t.y, z: zl, rMax, kg: 0, rAkt: 0 });
+    });
+    return { ringe, frei, capTM, maxFM, rStart, rFest, kg: 0, zellen: {}, baeume: 0, neu: 0, wachs: 0 };
+  };
+  P.mulchringFuellen = function(K, RG, ring, m, pool) {
+    var gesetzt = 0;
+    for (var i = 0; i < ring.z.length && m - gesetzt > 1e-12; i++) {
+      var c = ring.z[i][1], f = RG.frei(c);
+      if (f <= 1e-12) continue;
+      var dm = Math.min(m - gesetzt, f);
+      K.zellFluss(pool, c, dm);
+      gesetzt += dm;
+      RG.zellen[c] = 1;
+      if (ring.z[i][0] > ring.rAkt) ring.rAkt = ring.z[i][0];
+    }
+    if (gesetzt > 0) {
+      if (!ring.kg) RG.baeume++;
+      ring.kg += gesetzt;
+      RG.kg += gesetzt;
+    }
+    return gesetzt;
+  };
+  P.mulchringOffen = function(RG, ring) {
+    for (var i = 0; i < ring.z.length; i++) if (RG.frei(ring.z[i][1]) > 1e-12) return true;
+    return false;
+  };
+  P.mulchringeSack = function(K, Z, RG, m, von, pool) {
+    var G = Z.G, rest = m, weg = 0, guard = 0, p0 = P.cellXY(G, von), px = p0[0], py = p0[1];
+    while (rest > 1e-12 && guard++ < 200) {
+      var best = null, bd = Infinity;
+      for (var j = 0; j < RG.ringe.length; j++) {
+        var R = RG.ringe[j], d = Math.sqrt((R.x - px) * (R.x - px) + (R.y - py) * (R.y - py));
+        if (d < bd && P.mulchringOffen(RG, R)) {
+          bd = d;
+          best = R;
+        }
+      }
+      if (!best) break;
+      rest -= P.mulchringFuellen(K, RG, best, rest, pool);
+      weg += bd;
+      px = best.x;
+      py = best.y;
+    }
+    return { rest: Math.max(0, rest), weg };
+  };
+  P.mulchringeOhneSack = function(K, RG, m, pool) {
+    var rest = m;
+    for (var j = 0; j < RG.ringe.length && rest > 1e-12; j++) rest -= P.mulchringFuellen(K, RG, RG.ringe[j], rest, pool);
+    return Math.max(0, rest);
+  };
+  P.mulchscheibenWachstum = function(Z, RG, mulch, gem) {
+    var G = Z.G, nx = G.nx, ny = G.ny || Math.round(G.mask.length / nx), dx = G.dx, s = Math.ceil(RG.rFest / dx), ist = {}, eltern = {}, ed = {}, liste = [];
+    mulch.forEach(function(c) {
+      ist[c] = 1;
+    });
+    mulch.forEach(function(m) {
+      var row0 = Math.floor(m / nx), col0 = m % nx;
+      for (var a = -s; a <= s; a++) for (var b = -s; b <= s; b++) {
+        var rr = row0 + a, cc = col0 + b;
+        if (rr < 0 || rr >= ny || cc < 0 || cc >= nx) continue;
+        var c = rr * nx + cc;
+        if (ist[c] || !gem[c] || !G.mask[c]) continue;
+        var d = Math.sqrt(a * a + b * b) * dx;
+        if (d > RG.rFest + 1e-9) continue;
+        if (!(c in ed)) liste.push(c);
+        if (!(c in ed) || d < ed[c]) {
+          ed[c] = d;
+          eltern[c] = m;
+        }
+      }
+    });
+    liste.sort(function(u, v) {
+      return ed[u] - ed[v] || u - v;
+    });
+    return { liste, eltern, abstand: ed };
+  };
+  P.mulchringeAbschluss = function(Z, y, RG, info) {
+    RG.ringe.forEach(function(R) {
+      if (R.kg > 0 && R.t.mring == null) {
+        R.t.mring = y;
+        RG.neu++;
+      }
+      if (R.kg > 0 && R.rAkt > RG.rStart + 1e-9) RG.wachs++;
+    });
+    if (RG.kg) P.stoffAdd(Z, y, "mahdgut_ring", RG.kg);
+    if (RG.baeume) P.stoffAdd(Z, y, "ring_baum_termine", RG.baeume);
+    if (RG.neu) P.stoffAdd(Z, y, "ringe_neu", RG.neu);
+    if (RG.wachs) P.stoffAdd(Z, y, "ring_gewachsen", RG.wachs);
+    info.ring_kg = RG.kg;
+    info.ringe = RG.baeume;
+    info.ringe_kandidaten = RG.ringe.length;
+    info.ring_m2 = Object.keys(RG.zellen).length * Z.A;
+    info.ringe_neu = RG.neu;
+    info.ring_gewachsen = RG.wachs;
+  };
+  P.mulchringeProportional = function(K, Z, RG, cells, m, pool, info) {
+    if (m <= 0 || !cells.length) return 0;
+    var list = [], fr = 0, i;
+    for (i = 0; i < cells.length; i++) {
+      var f = RG.frei(cells[i]);
+      if (f > 1e-12) {
+        list.push([cells[i], f]);
+        fr += f;
+      }
+    }
+    if (!fr) return 0;
+    var q = Math.min(1, m / fr), gesetzt = 0;
+    list.forEach(function(c) {
+      var d = c[1] * q;
+      K.zellFluss(pool, c[0], d);
+      gesetzt += d;
+    });
+    info.zellen = (info.zellen || 0) + list.length;
+    info.kg = (info.kg || 0) + gesetzt;
+    return gesetzt;
+  };
+  P.ARTEN_UNB_AN = false;
+  P.artUnbekanntAn = function(opt) {
+    return !!(opt && opt.artUnbekannt === true);
+  };
+  if (P.UI_STANDARD) P.UI_STANDARD.artUnbekannt = true;
+  P.ARTEN_UNB = {};
+  P.artUnbekanntTabelle = function(Q) {
+    var w = function(id) {
+      return P.spielParam(Q || null, id);
+    };
+    P.ARTEN_UNB = {
+      gehoelz_laub_unbekannt: {
+        id: "gehoelz_laub_unbekannt",
+        name: "Laubgehölz, Art unbekannt",
+        name_en: "Broadleaf tree, species unknown",
+        latin: "gehoelz_laub_unbekannt",
+        group: "spaet",
+        wind: false,
+        gravity: true,
+        bird: true,
+        dachs: false,
+        sucker: 0,
+        reife: w("artunbekannt.reife_a"),
+        hMax: w("artunbekannt.hmax_m"),
+        life: w("spiel.life_default"),
+        shadeTol: w("artunbekannt.schattentoleranz"),
+        nfix: false,
+        fek: w("artunbekannt.fek_laub"),
+        unbekannt: true,
+        text: "v4.22 [A]: Platzhalter für Laubgehölze ohne erkannte Art (nDSM, unbekannte Kataster-Gattung). Vorsichtige Ausbreitung: Schwerkraft und Vögel mit halber Samenmenge, kein Wind, keine Ausläufer."
+      },
+      gehoelz_nadel_unbekannt: {
+        id: "gehoelz_nadel_unbekannt",
+        name: "Nadelgehölz, Art unbekannt",
+        name_en: "Conifer, species unknown",
+        latin: "gehoelz_nadel_unbekannt",
+        group: "spaet",
+        wind: false,
+        gravity: true,
+        bird: false,
+        dachs: false,
+        sucker: 0,
+        reife: w("artunbekannt.reife_a"),
+        hMax: w("artunbekannt.hmax_m"),
+        life: w("spiel.life_default"),
+        shadeTol: w("artunbekannt.schattentoleranz"),
+        nfix: false,
+        immergruen: true,
+        fek: w("artunbekannt.fek_nadel"),
+        unbekannt: true,
+        text: "v4.22 [A]: Platzhalter für Nadelgehölze ohne erkannte Art. Nur Schwerkraft mit 0,3facher Samenmenge (Wind bewusst aus, vorsichtig)."
+      }
+    };
+    return P.ARTEN_UNB;
+  };
+  P.artUnbekanntTabelle(null);
+  P.artUnbekanntIst = function(id) {
+    return !!(id && P.ARTEN_UNB[id]);
+  };
+  P.ARTEN_ALIAS_WIEN = {
+    fraxinus: "ahorn",
+    prunus: "obst",
+    malus: "obst",
+    pyrus: "obst",
+    corylus: "amme",
+    crataegus: "amme",
+    sambucus: "amme",
+    robinia: "robinie",
+    ailanthus: "goetterbaum",
+    juglans: "walnuss",
+    taxus: "eibe",
+    aesculus: "rosskastanie",
+    morus: "maulbeere",
+    castanea: "edelkastanie",
+    amelanchier: "felsenbirne",
+    forsythia: "forsythie",
+    tilia: "linde",
+    platanus: "laub",
+    ulmus: "laub",
+    sophora: "laub",
+    styphnolobium: "laub",
+    celtis: "laub",
+    koelreuteria: "laub",
+    carpinus: "laub",
+    gleditsia: "laub",
+    catalpa: "laub",
+    liquidambar: "laub",
+    liriodendron: "laub",
+    magnolia: "laub",
+    phellodendron: "laub",
+    cercidiphyllum: "laub",
+    pterocarya: "laub",
+    paulownia: "laub",
+    fagus: "laub",
+    ginkgo: "laub",
+    sorbus: "laub",
+    gymnocladus: "laub",
+    ostrya: "laub",
+    parrotia: "laub",
+    zelkova: "laub",
+    cercis: "laub",
+    hibiscus: "laub",
+    syringa: "laub",
+    buxus: "laub",
+    ligustrum: "laub",
+    ilex: "laub",
+    elaeagnus: "laub",
+    davidia: "laub",
+    alnus: "erle",
+    pinus: "nadel",
+    picea: "nadel",
+    abies: "nadel",
+    larix: "nadel",
+    thuja: "nadel",
+    chamaecyparis: "nadel",
+    pseudotsuga: "nadel",
+    platycladus: "nadel",
+    cupressocyparis: "nadel",
+    cupressus: "nadel",
+    cedrus: "nadel",
+    juniperus: "nadel",
+    metasequoia: "nadel",
+    sequoiadendron: "nadel",
+    sequoia: "nadel",
+    tsuga: "nadel",
+    cryptomeria: "nadel",
+    taxodium: "nadel"
+  };
+  P.artGattung = function(s) {
+    var t = String(s || "").trim().toLowerCase().replace(/[×]/g, "x").split(/[\s,(]+/).filter(Boolean);
+    if (t[0] === "x" && t.length > 1) t.shift();
+    return t[0] || "";
+  };
+  P.artUnbekanntGenerisch = function(typ, gruppe) {
+    return typ === "nadelbaum" || typ === "nadel" || gruppe === "nadel" ? P.ARTEN_UNB.gehoelz_nadel_unbekannt : P.ARTEN_UNB.gehoelz_laub_unbekannt;
+  };
+  (function() {
+    var altModus = P.artenModus, altVon = P.artVonName, altEin = P.artEintrag;
+    P.artenModus = function(opt) {
+      P.ARTEN_UNB_AN = P.artUnbekanntAn(opt);
+      if (P.ARTEN_UNB_AN) P.artUnbekanntTabelle(null);
+      return altModus(opt);
+    };
+    P.artEintrag = function(id) {
+      var r = altEin(id);
+      if (r || !P.ARTEN_UNB_AN) return r;
+      return P.ARTEN_UNB[id] || null;
+    };
+    P.artVonName = function(s) {
+      var r = altVon(s);
+      if (r || !P.ARTEN_UNB_AN || !s) return r;
+      if (P.ARTEN_UNB[s]) return P.ARTEN_UNB[s];
+      var z = P.ARTEN_ALIAS_WIEN[P.artGattung(s)];
+      if (!z) return null;
+      if (z === "laub") return P.ARTEN_UNB.gehoelz_laub_unbekannt;
+      if (z === "nadel") return P.ARTEN_UNB.gehoelz_nadel_unbekannt;
+      return altEin(z) || P.ARTEN_UNB.gehoelz_laub_unbekannt;
+    };
+  })();
+  P.artUnbekanntAnwenden = function(M, opt) {
+    var zu = opt && opt.artZuordnung, n = 0, nz = 0;
+    (M.trees || []).forEach(function(t) {
+      if (zu && zu[t.id]) {
+        t.artZugeordnet = true;
+        nz++;
+      }
+      if (!P.ARTEN_UNB_AN || P.artVonName(t.art)) return;
+      var g = P.artUnbekanntGenerisch(null, t.gruppe);
+      t.artOrig = t.art;
+      t.art = g.id;
+      t.artUnbekannt = true;
+      n++;
+    });
+    if (n || nz) M.log.push("v4.22 Arten: " + n + " Gehölze ohne erkannte Art → generische Art [A]" + (nz ? ", " + nz + " Art(en) im Objekt-Reiter gewählt" : ""));
+    M.artUnbekannt = { generisch: n, zugeordnet: nz };
+  };
+  P.artUnbekanntRng = function(opt, y) {
+    var s = opt && opt.seeds && opt.seeds.art_unbekannt != null ? opt.seeds.art_unbekannt : opt && opt.seed || 7;
+    return P.KERN.rngZustand(s * 6151 + y * 1931 + 29 >>> 0 || 1);
+  };
+  P.artenAuswahl = function() {
+    var o = [], seen = {};
+    function add(a) {
+      if (a && !seen[a.id]) {
+        seen[a.id] = 1;
+        o.push({ id: a.id, name: a.name, name_en: a.name_en || null, latin: a.latin });
+      }
+    }
+    Object.keys(P.ARTEN).forEach(function(k) {
+      add(P.ARTEN[k]);
+    });
+    if (P.ARTEN_V45) Object.keys(P.ARTEN_V45).forEach(function(k) {
+      add(P.ARTEN_V45[k]);
+    });
+    o.sort(function(a, b) {
+      return a.name.localeCompare(b.name, "de");
+    });
+    add(P.ARTEN_UNB.gehoelz_laub_unbekannt);
+    add(P.ARTEN_UNB.gehoelz_nadel_unbekannt);
+    return o;
+  };
+  P.UI_STANDARD.kroneKappe = true;
+  P.kroneKappe = function(opt, Q, d0, h, zaehl) {
+    if (!opt || opt.kroneKappe !== true || !(h > 0) || !(d0 > 0)) return d0;
+    var f = P.spielParam(Q, "krone.max_d_zu_h"), m = f * h;
+    if (d0 > m) {
+      if (zaehl) zaehl.n++;
+      return m;
+    }
+    return d0;
   };
   (function() {
     var module2 = { exports: null };
@@ -20325,7 +20771,7 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
 </style>
 <div id="planApp" aria-label="Plan-Modus">
   <div id="pTop">
-    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.20.3 · Vektor + Raster">v4.20.3</span></h2>
+    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22 · Vektor + Raster">v4.22</span></h2>
     <label>Projekt <select id="pScen"></select></label>
     <button id="pImport" title="GeoPackage, GeoJSON, Shapefile-ZIP, CSV-Punkte, GeoTIFF, ASC, QML">📥 Import</button>
     <input type="file" id="pFile" multiple style="display:none" accept=".gpkg,.geojson,.json,.zip,.csv,.txt,.tif,.tiff,.asc,.qml">
@@ -21885,8 +22331,34 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
     Object.keys(p).forEach(function(key) {
       h += "<tr><td>" + esc(key) + "</td><td>" + esc(p[key]) + "</td></tr>";
     });
-    el.innerHTML = h + "</table>";
+    h += "</table>";
+    if (L.name === "baeume" && P.artenAuswahl) h += artWahlHtml(f);
+    el.innerHTML = h;
     showTab("obj");
+    var sel = $("pArtWahl");
+    if (sel) sel.onchange = function() {
+      var key = "baeume:" + f.id;
+      S.artZuordnung = S.artZuordnung || {};
+      if (this.value) S.artZuordnung[key] = this.value;
+      else delete S.artZuordnung[key];
+      var en = !!(S.uiLang && S.uiLang() === "en"), wer = p.nr || f.id;
+      toast(this.value ? en ? "Species for " + wer + " set: " + this.options[this.selectedIndex].text + " – applies from the next run" : "Art für " + wer + " gesetzt: " + this.options[this.selectedIndex].text + " – gilt ab dem nächsten Lauf" : en ? "Species for " + wer + " taken from the data again" : "Art für " + wer + " wieder aus den Daten");
+      showObject(L, f);
+    };
+  }
+  function artWahlHtml(f) {
+    var key = "baeume:" + f.id, cur = (S.artZuordnung || {})[key] || "", p = f.props || {}, en = !!(S.uiLang && S.uiLang() === "en");
+    var unbAn = !!(S.v45Haken ? S.v45Haken("artUnbekannt") : true);
+    var opts = P.artenAuswahl().filter(function(a) {
+      return unbAn || !P.artUnbekanntIst(a.id) || a.id === cur;
+    });
+    var roh = p.art_botanisch == null || p.art_botanisch === "" ? en ? "(not given)" : "(keine Angabe)" : String(p.art_botanisch);
+    var h = '<div class="artwahl" id="pArtWahlBox" style="margin-top:8px;padding:6px;border:1px solid #c9d6c0;border-radius:6px"><b>🌳 ' + (en ? "Species for the simulation" : "Art für die Simulation") + '</b><p class="hint2" style="margin:3px 0">' + (en ? "In the data: " : "In den Daten: ") + "<i>" + esc(roh) + "</i>" + (p.baumtyp ? (en ? " · tree type " : " · Baumtyp ") + esc(p.baumtyp) : "") + '</p><select id="pArtWahl" style="max-width:100%"><option value=""' + (cur ? "" : " selected") + ">" + (en ? "take from the data" : "aus den Daten übernehmen") + "</option>";
+    opts.forEach(function(a) {
+      h += '<option value="' + esc(a.id) + '"' + (a.id === cur ? " selected" : "") + ">" + esc(en && a.name_en || a.name) + (a.latin && a.latin !== a.id ? " (" + esc(a.latin) + ")" : "") + "</option>";
+    });
+    h += '</select><p class="hint2" style="margin:3px 0">' + (en ? "Applies from the next run (recalculate) and is saved with the game state. " + (unbAn ? "“Species unknown” seeds with lower fecundity [A]." : "Generic “species unknown” only with the option “Trees without a recognised species …” (New in v4.4–v4.22).") : "Gilt ab dem nächsten Lauf (Neu berechnen) und wird im Spielstand gespeichert. " + (unbAn ? "„Art unbekannt“ sät mit geringerer Fruchtbarkeit [A]." : "Generische Arten „Art unbekannt“ erst mit dem Haken „Gehölze ohne erkannte Art …“ (Neu in v4.4–v4.22).")) + "</p></div>";
+    return h;
   }
   function showTab(t) {
     Array.prototype.forEach.call($("pTabs").children, function(b) {
@@ -24510,7 +24982,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     Object.keys(o).forEach(function(k) {
       vorher[k] = kop(o[k]);
     });
-    var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "ablaufKapazitaet", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit"];
+    var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "ablaufKapazitaet", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "artUnbekannt", "artZuordnung", "kroneKappe"];
     Object.keys(zo).forEach(function(k) {
       o[k] = kop(zo[k]);
     });
@@ -24521,6 +24993,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     if (o.konkurrenz == null) o.konkurrenz = false;
     if (!Array.isArray(o.routinen)) o.routinen = [];
     o.zellZustand = true;
+    S.artZuordnung = o.artZuordnung ? JSON.parse(JSON.stringify(o.artZuordnung)) : {};
     return vorher;
   }
   function importZustand(txt, name) {
@@ -25278,7 +25751,7 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     // v4.7.1 FB-064: Alle Haken im Panel für neue Läufe voreingestellt (P.UI_STANDARD, gemerkt unter sukz.ui.4.7.1.<id>)
     konk: S.uiStandard ? S.uiStandard("konkurrenz") : S.konkurrenzStandard ? S.konkurrenzStandard() : true,
     v45: function() {
-      var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "krautStreu", "maehsack", "pflegeMuster"], o = {}, i;
+      var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "krautStreu", "maehsack", "pflegeMuster", "mulchringe", "artUnbekannt", "kroneKappe"], o = {}, i;
       for (i = 0; i < ids.length; i++) o[ids[i]] = S.uiStandard ? S.uiStandard(ids[i]) : ids[i] === "konkurrenz" || ids[i] === "laNurBoden" || ids[i] === "humusAtmung";
       return o;
     }()
@@ -25365,6 +25838,15 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     { id: "pflegeMuster", kurz: "Pflegemuster als Vorlage: Rasen 4×, Hangwiese 2×", icon: "📋", text: "v4.20 (FB-149, ausdrücklich Annahme [A]): Mahd ohne eigene Termine bekommt Projektleitung’ Pflegemuster der letzten Jahre: Rasen April, Mai, Juni, Oktober, 6 cm, mit Sack; Hangwiese Mai, Oktober, 12 cm, ohne Sack, auf der Fläche gemulcht; beide mit dem 60-cm-Elektromäher (statt Motorsense). Altgrasstreifen und Staffelmahd sind als Routinenparameter einstellbar, Standard aus.", da: function() {
       return !!P.pflegeMusterAn;
     } },
+    { id: "mulchringe", kurz: "Mulchringe um Gehölze im Rasen (wachsen bis 2 m)", icon: "⭕", text: "v4.21 (FB-150, Projektleitung 15.12.2026): Schnittgut geht zuerst in Mulchringe um Gehölze (ab 1 m Höhe), die in oder am Rand der gemähten Fläche stehen – ohne vorher Flächen zu definieren. Je Zelle höchstens 5 kg frisch/m² [P Projektleitung] (≈ 5–10 cm, darüber Fäulnis); ist der Ring voll, wächst er nach außen bis 2 m bzw. Kronenradius [A]. Volle Mulchscheiben wachsen ebenso über gemähte Nachbarzellen. Erst der Rest geht wie bisher an Kompost oder Mulchscheibe. Wirkung auf Feuchte und Humus über die vorhandene Streu (Verdunstung, Infiltration, Abbau). Je Routine abschaltbar, Radius und Obergrenze einstellbar.", da: function() {
+      return !!P.mulchringeAn;
+    } },
+    { id: "artUnbekannt", kurz: "Gehölze ohne erkannte Art säen als „Laub-/Nadelgehölz, Art unbekannt“", icon: "🌳", kurz_en: "Trees without a recognised species seed as “broadleaf/conifer, species unknown”", text_en: "v4.22: Trees without a recognised species (e.g. from the laser scan/nDSM, “unknown”, empty) become a generic species by tree type (broadleaf/conifer) and act as seed sources – with lower fecundity [A: broadleaf 0.5, conifer 0.3 of a known species], maturity 15 years, final height 20 m, shade tolerance 0.4 [A]. Common Viennese street-tree genera (plane, ash, lime, elm, pagoda tree …) are mapped to an existing or the generic species. Own random stream; all other species germinate as before. A tree’s species can be chosen before the run in the Object tab.", text: "v4.22 (FB-152, Projektleitung via DI 15.12.2026): Bäume ohne erkannte Art (z. B. aus dem Laserscan/nDSM, „unknown“, leer) werden zu einer generischen Art nach Baumtyp (laub/nadel) und wirken als Samenquelle – mit geringerer Fruchtbarkeit [A: Laub 0,5, Nadel 0,3 der Fruchtbarkeit einer bekannten Art], Reife 15 Jahre, Endhöhe 20 m, Schattentoleranz 0,4 [A]. Wiener Straßenbaum-Gattungen (Platane, Esche, Linde, Ulme, Schnurbaum …) werden einer vorhandenen Art oder der generischen zugeordnet. Eigener Zufallsstrom; die übrigen Arten keimen wie bisher. Die Art eines Baums lässt sich vor dem Lauf im Objekt-Reiter wählen.", da: function() {
+      return !!P.artUnbekanntAnwenden;
+    } },
+    { id: "kroneKappe", kurz: "Kronendurchmesser höchstens 1,2 × Höhe (Import)", icon: "📏", kurz_en: "Crown diameter at most 1.2 × height (import)", text_en: "v4.22: Existing trees with a height value (e.g. from the laser scan/nDSM) get a crown diameter of at most 1.2 × height in the run [A, register krone.max_d_zu_h]. Very wide, low crowns are usually shrub masses. Trees without a height stay unchanged.", text: "v4.22 (DI 15.12.2026): Bestandsbäume mit Höhenangabe (z. B. aus dem Laserscan/nDSM) bekommen beim Lauf höchstens einen Kronendurchmesser von 1,2 × Höhe [A, Register krone.max_d_zu_h]. Sehr breite, niedrige Kronen sind meist Strauchmassen. Bäume ohne Höhe (z. B. Tiroler Heim ohne hoehe_m) bleiben unverändert.", da: function() {
+      return !!P.kroneKappe;
+    } },
     { id: "rahmenWege", kurz: "Rahmenpflege hält Wege frei", icon: "🧹", text: "v4.9.2 (FB-096): Die Routine „Rahmenpflege“ (Wege, Mähkanten) entfernt jedes Jahr im Sommer alle Keimlinge und Jungwuchs-Gehölze auf Wegzellen (teilversiegelt, Kies) [A: Wirkung 100 %]. Aus = wie bisher: Rahmenpflege zählt nur Arbeitszeit, auf den Wegen wachsen Gehölze auf. Bereits etablierte Bäume bleiben.", da: function() {
       return !!P.rahmenWegeAn;
     } }
@@ -25385,6 +25867,9 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     });
     return h + '</table><p class="hint2">Alle Standardwerte sind [A] und noch im Feld zu prüfen (Hofabläufe: Gully 0 mm → Kanal, bestätigt; Kapazität 15 l/s je Hofablauf 40×40 cm [A, BIRCO SIR Typ 41 400/400; Spanne 9,8–60 l/s je nach Bauart], leer = unbegrenzt; Schwenkrohre PDC 1000 mm [P: Rohrunterkante = Gelände am Auslass] / BBQ 150 mm, DN 50). „weiter“ führt zur Auslasszelle im Gelände. Änderungen gelten für den nächsten Lauf und werden im Spielstand gespeichert.</p></details>';
   }
+  S.v45Haken = function(id) {
+    return !!(B.v45 && B.v45[id]);
+  };
   function v45Aktiv(o) {
     return V45_SCHALTER.filter(function(x) {
       return o && o[x.id];
@@ -26019,9 +26504,11 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     }), v45n = v45Aktiv(B.v45).length;
     if (v45da.length) {
       if (B.spielstandHinweis) h += '<p class="hint2" id="bSpielstandHinweis" style="margin:4px 0 2px;color:#3d5a34">↩ ' + S.esc(B.spielstandHinweis) + " Die Haken darunter zeigen die Einstellungen des geladenen Spielstands.</p>";
-      h += '<details id="bV45"' + (B.v45Offen ? " open" : "") + '><summary>Neu in v4.4–v4.20 <span class="bsub2">' + (v45n === v45da.length ? "alle an (Standard für neue Läufe)" : v45n ? v45n + " von " + v45da.length + " an" : "alle aus") + '</span></summary><div class="v45liste">';
+      h += '<details id="bV45"' + (B.v45Offen ? " open" : "") + "><summary>" + (S.uiLang && S.uiLang() === "en" ? "New in v4.4–v4.22" : "Neu in v4.4–v4.22") + ' <span class="bsub2">' + (v45n === v45da.length ? "alle an (Standard für neue Läufe)" : v45n ? v45n + " von " + v45da.length + " an" : "alle aus") + '</span></summary><div class="v45liste">';
+      var en45 = !!(S.uiLang && S.uiLang() === "en");
       v45da.forEach(function(x) {
-        h += '<label class="v45s" title="' + S.esc(x.text) + '"><input type="checkbox" data-v45="' + x.id + '"' + (B.v45[x.id] ? " checked" : "") + "><span><b>" + x.icon + " " + x.kurz + "</b><i>" + S.esc(x.text) + "</i></span></label>";
+        var ku = en45 && x.kurz_en || x.kurz, tx = en45 && x.text_en || x.text;
+        h += '<label class="v45s" title="' + S.esc(tx) + '"><input type="checkbox" data-v45="' + x.id + '"' + (B.v45[x.id] ? " checked" : "") + "><span><b>" + x.icon + " " + ku + "</b><i>" + S.esc(tx) + "</i></span></label>";
       });
       if (P.spielParam && B.v45.wetterWeiter) {
         var ks = P.spielParam(null, "wetter2.klima_szenarien");
@@ -26216,6 +26703,8 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     }
     if (B.bauw && Object.keys(B.bauw).length) o.bauwerke = JSON.parse(JSON.stringify(B.bauw));
     else delete o.bauwerke;
+    if (S.artZuordnung && Object.keys(S.artZuordnung).length && P.artUnbekanntAnwenden) o.artZuordnung = JSON.parse(JSON.stringify(S.artZuordnung));
+    else delete o.artZuordnung;
     if (o.kartierungStart) o.arten45 = true;
     o.konkurrenz = !!B.konk;
     if (s.startJahr != null) S.startJahr = s.startJahr;
@@ -26769,12 +27258,21 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     }
     requestAnimationFrame(tickBrett);
   }
+  S.rzKonfliktFrage = function(istAst, nA) {
+    return window.confirm((istAst ? "Seit dem Anlegen dieses Asts wurde der Pflegeplan oder die Auswahl geändert." : "Der Pflegeplan oder die Auswahl wurde seit dem Lauf geändert.") + "\n\nOK: Zukunft neu rechnen. Der Astbaum (" + nA + (nA === 1 ? " Ast" : " Äste") + ") wird dabei ersetzt – vorher ggf. Spielstand exportieren.\nAbbrechen: den gezeigten " + (istAst ? "Ast" : "Lauf") + " unverändert abspielen.");
+  };
   if ($("pPlay")) {
     $("pPlay").onclick = function() {
       var zst = zustandZukunft();
       if (zst === "rechnen") {
-        zukunftRechnen(B.szenario, { ansichtBehalten: true });
-        return;
+        var nA = S.rzAstZahl ? S.rzAstZahl() : 0, dd = D(), istAst = !!(dd && dd.R && dd.R._rzAst);
+        if (nA > 0 && !S.rzKonfliktFrage(istAst, nA)) {
+          zst = "ok";
+          B.konfliktBehalten = dd.R;
+        } else {
+          zukunftRechnen(B.szenario, { ansichtBehalten: true });
+          return;
+        }
       }
       if (zst === "leer" || zst === "rechnet") {
         if (zst === "leer") zeigeStart(true);
@@ -26793,7 +27291,7 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     var d = D(), R = d && d.R;
     if (d && d.running) return "rechnet";
     if (!R) return B.szenario ? "rechnen" : "leer";
-    return laufStand().kl === "warn" ? "rechnen" : "ok";
+    return laufStand().kl === "warn" && B.konfliktBehalten !== R ? "rechnen" : "ok";
   }
   function gezeigterName() {
     var d = D(), R = d && d.R, m = laufMeta();
@@ -27961,6 +28459,10 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     h += num("staffel_versatz_dek", "Staffel: Versatz (Dek.)", 1, 4, 1, "2", "Abstand der Teilflächen in Dekaden (NNL: ≥ 10 Tage [S]).");
     h += num("altgras_anteil", "Altgras-Anteil", 0, 0.3, 0.05, "0 = aus", "Altgrasstreifen (ganze Zellreihen), jedes Jahr ein anderer; Vorlage 0,10. Standard aus.");
     h += sel("altgras_ab", "Altgras ausgespart", [["std", "bei allen Schnitten"], ["letzter", "nur beim letzten Schnitt"]], "Altgrasstreifen bleibt bei allen Schnitten des Jahres stehen oder nur beim letzten.");
+    h += "<h4>Mulchringe v4.21</h4>";
+    h += sel("mulchringe", "Mulchringe", [["std", "Standard (an)"], ["true", "an"], ["false", "aus"]], "Schnittgut zuerst in Ringe um Gehölze in oder am Rand der gemähten Fläche; voller Ring wächst nach außen. Nur mit Haken „Mulchringe um Gehölze“ (FB-150).");
+    h += num("ring_r_max_m", "Ring: Höchstradius (m)", 0.5, 5, 0.25, "2,0 (≤ Krone)", "Bis zu diesem Radius wächst ein voller Ring (und eine volle Mulchscheibe) nach außen; zusätzlich höchstens Kronenradius [A].");
+    h += num("ring_max_kg_m2", "Ring: max. Auflage (kg frisch/m²)", 1, 15, 0.5, "5", "Höchste Auflage frischen Schnittguts je m² (Projektleitung: grob 5 kg/m² bzw. 5–10 cm [P]); Bestand nach Abbau zählt mit.");
     return h;
   }
   function schaetzung(r) {
@@ -28550,6 +29052,7 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     if (!$("rzOn").checked) neu = null;
     var liste = P.routinenAst(R0.opt.routinen || [], { id: alt ? alt.id : null, neu }, y, X);
     banner("<span>⏳ Rechne Ast ab Jahr " + y + ", " + terminText({ m: (Math.floor(X / 3) + 2) % 12, d: X % 3 }) + " …</span>");
+    var id0 = "A" + AST.knoten.length;
     setTimeout(function() {
       var t = performance.now(), R;
       try {
@@ -28562,6 +29065,8 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
       }
       R._rzAst = true;
       R.uiMs = performance.now() - t;
+      if (R0._spielLauf && !R._spielLauf) R._spielLauf = Object.assign({}, R0._spielLauf, { ast: id0 });
+      R._rzPlanStand = planStand();
       var id = "A" + AST.knoten.length, txt = (neu ? name(neu) : "Routine beendet: " + name(alt)) + " ab J" + y + " " + terminText({ m: (Math.floor(X / 3) + 2) % 12, d: X % 3 });
       AST.knoten.push({ id, eltern: k0.id, abJahr: y, abSchritt: X, text: txt, liste, R });
       AST.aktiv = id;
@@ -28600,13 +29105,20 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
   S.rzAstAktivieren = astAktivieren;
   S.rzRueckgaengig = rueckgaengig;
   S.rzAst = AST;
+  function planStand() {
+    var id = sid();
+    return id && EIGEN[id] ? JSON.stringify(EIGEN[id]) : null;
+  }
   S.rzGeaendertSeitLauf = /* @__PURE__ */ function(alt) {
     return function() {
       var R = laufR();
-      if (R && R._rzAst) return false;
+      if (R && R._rzAst) return R._rzPlanStand !== void 0 && planStand() !== R._rzPlanStand;
       return alt();
     };
   }(S.rzGeaendertSeitLauf);
+  S.rzAstZahl = function() {
+    return Math.max(0, (AST.knoten || []).length - 1);
+  };
   function astBlockHtml(r) {
     var R = laufR();
     if (!R || UI.modus) return "";
@@ -29107,6 +29619,9 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
   function kopf0txt(st) {
     return !!st.querySelector(".zkopf");
   }
+  S.uiLang = function() {
+    return KTX.aktiv ? KTX.lang : "de";
+  };
   function kt() {
     return KARTEN_TEXTE[KTX.fremd ? "neutral" : "heim"][KTX.lang] || KARTEN_TEXTE.heim.de;
   }
