@@ -20774,7 +20774,7 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
 </style>
 <div id="planApp" aria-label="Plan-Modus">
   <div id="pTop">
-    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22.1 · Vektor + Raster">v4.22.1</span></h2>
+    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22.2 · Vektor + Raster">v4.22.2</span></h2>
     <label>Projekt <select id="pScen"></select></label>
     <button id="pImport" title="GeoPackage, GeoJSON, Shapefile-ZIP, CSV-Punkte, GeoTIFF, ASC, QML">📥 Import</button>
     <input type="file" id="pFile" multiple style="display:none" accept=".gpkg,.geojson,.json,.zip,.csv,.txt,.tif,.tiff,.asc,.qml">
@@ -22315,18 +22315,24 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
     };
   }
   function hitTest(px2, py2) {
-    var w = s2w(px2, py2), tol = 6 / S.view.s;
+    var w = s2w(px2, py2), tol = 6 / S.view.s, ghost = $("pGhost").checked, best = { point: null, line: null }, poly = null;
     for (var i = 0; i < S.layers.length; i++) {
       var L = S.layers[i];
       if (!L.visible) continue;
       for (var j = L.features.length - 1; j >= 0; j--) {
         var f = L.features[j];
-        if (!f.geom || !featureActive(f) && !$("pGhost").checked) continue;
-        var d = P.distToGeom(w[0], w[1], f.geom);
-        if (d <= (L.kind === "polygon" ? 0 : tol * (L.kind === "point" ? 1.6 : 1))) return { L, f };
+        if (!f.geom || !featureActive(f) && !ghost) continue;
+        var k = L.kind || P.geomKind(f.geom), d = P.distToGeom(w[0], w[1], f.geom);
+        if (k === "point") {
+          if (d <= tol * 1.6 && (!best.point || d < best.point.d)) best.point = { L, f, d };
+        } else if (k === "line") {
+          if (d <= tol && (!best.line || d < best.line.d)) best.line = { L, f, d };
+        } else if (!poly && d <= 0) poly = { L, f };
       }
     }
-    return null;
+    var h = best.point || best.line;
+    if (h) return { L: h.L, f: h.f };
+    return poly;
   }
   function showObject(L, f) {
     var el = $("pp-obj"), p = f.props, k = P.geomKind(f.geom);
