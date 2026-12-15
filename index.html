@@ -930,6 +930,7 @@ var I18N = {
    'The model has been calibrated only at the Tiroler Studentenheim (Vienna). Other places are unchecked; a starting state composed automatically from open data is a rough assumption [A].',
    'No expert opinion, no planning or legal advice, no basis for permits. No statements on yields, money or climate effects.',
    'Trees from the laser scan (nDSM) are estimates (position, height, crown) with unknown species; SIMILA treats them as a cautious generic seed source [A]. Crown width is capped at 1.2 × tree height [A]. You can pick a tree’s species before the run (SIMILA object tab, “Art für die Simulation”). Street and park trees come from the city tree register (Baumkataster); planned trees are left out.',
+   'Placing mode (✚ on the SIMILA map): trees, beds, hedges and benches you place are stored only in this browser, separately for each site; their effect in the model is an assumption [A].',
    'Scenario cards are worded generally; the rest of the SIMILA interface is in German.'],
   retryBtn: 'Try again', h_ex: 'Examples', exTH: 'Load example: Tiroler Studentenheim', exTHnote: 'The example the model was calibrated on (shipped with SIMILA).',
   exSpotsNote: 'Prepared example spots (open data, composed automatically, as of 14 Dec 2026) – also usable when the Vienna data server does not answer.',
@@ -958,6 +959,7 @@ var I18N = {
    'Kalibriert wurde das Modell nur am Tiroler Studentenheim (Wien). Andere Orte sind ungeprüft; ein automatisch aus offenen Daten zusammengesetzter Startzustand ist eine grobe Annahme [A].',
    'Kein Gutachten, keine Planungs- oder Rechtsberatung, keine Genehmigungsgrundlage. Keine Aussagen zu Erträgen, Geld oder Klimawirkung.',
    'Bäume aus dem Laserscan (nDSM) sind Schätzungen (Lage, Höhe, Krone) mit unbekannter Art; SIMILA behandelt sie als vorsichtige generische Samenquelle [A]. Der Kronendurchmesser ist auf das 1,2-Fache der Baumhöhe begrenzt [A]. Die Art eines Baums lässt sich vor dem Lauf wählen (SIMILA-Objekt-Reiter, „Art für die Simulation“). Straßen- und Parkbäume stammen aus dem Baumkataster der Stadt Wien; geplante Bäume sind nicht enthalten.',
+   'Platzieren (✚ an der SIMILA-Karte): Gesetzte Bäume, Beete, Hecken und Bänke werden nur in diesem Browser gespeichert, getrennt je Standort; ihre Wirkung im Modell ist eine Annahme [A].',
    'Szenario-Karten sind allgemein formuliert; die übrige SIMILA-Oberfläche ist deutsch.'],
   retryBtn: 'Erneut versuchen', h_ex: 'Beispiele', exTH: 'Beispiel laden: Tiroler Studentenheim', exTHnote: 'Das Beispiel, an dem das Modell kalibriert wurde (in SIMILA mitgeliefert).',
   exSpotsNote: 'Vorbereitete Beispielorte (offene Daten, automatisch zusammengesetzt, Stand 14.12.2026) – auch nutzbar, wenn der Wiener Datenserver nicht antwortet.',
@@ -1288,23 +1290,41 @@ function viaMessage(msg) {
     window.addEventListener('message', h); cw.postMessage(msg, '*');
   });
 }
+// Platzierte Elemente (SIMILA v5): SIMILA speichert sie je Projekt-ID; alle importierten Standorte heißen dort "leer"
+// und teilen sich deshalb einen Schlüssel. Die Seite hält die Elemente pro Standort getrennt.
+var PLATZ_SIMILA = 'sukz.platz.v5.leer', PLATZ_EIGEN = 'stewardshiplab.platz.', PLATZ_AKTUELL = 'stewardshiplab.platz.aktuell';
+function platzVor(neu) {
+  try {
+    var w = frame.contentWindow, ls = w.localStorage, P = w.PLAN, alt = ls.getItem(PLATZ_AKTUELL);
+    if (alt) { var liste = P && P.platzListe && P.proj && P.proj.id === 'leer' ? P.platzListe() : null, roh = liste ? JSON.stringify({ liste: liste, n: 0 }) : ls.getItem(PLATZ_SIMILA); if (roh) ls.setItem(PLATZ_EIGEN + alt, roh); }
+    var gesp = neu ? ls.getItem(PLATZ_EIGEN + neu) : null;
+    if (gesp) ls.setItem(PLATZ_SIMILA, gesp); else ls.removeItem(PLATZ_SIMILA);
+    if (neu) ls.setItem(PLATZ_AKTUELL, neu); else ls.removeItem(PLATZ_AKTUELL);
+    return gesp ? (JSON.parse(gesp).liste || []) : [];
+  } catch (e) { return null; }   // fremder Ursprung (pages per file://): SIMILA-Verhalten unverändert
+}
+function platzNach(liste) {
+  try { var P = frame.contentWindow.PLAN; if (liste && P && P.platzSetzen && P.proj && P.proj.id === 'leer') { P.platzSetzen(liste); if (P.draw) P.draw(); } } catch (e) { }
+}
 async function loadIntoSimila(pl) {
   simStatus(T('simSending')); await simReady;
   var S = simApi(), cw = frame.contentWindow, r;
   try {
+    var pv = platzVor(pl.platzKey || pl.titel);
     if (S) r = await S.ladeStandort({ dateien: pl.dateien.map(function (d) { return { name: d.name, daten: toRealm(d.daten, cw) }; }), zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
     else r = await viaMessage({ typ: 'simila:laden', dateien: pl.dateien, zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
-    simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
+    platzNach(pv); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
   } catch (e) { simStatus(T('simErr') + e.message); window.StewardshipLab.lastError = e.message; throw e; }
 }
 async function loadExampleTH() {
   await simReady; var S = simApi(), r;
+  platzVor(null);
   try { if (S) r = await S.ladeBeispiel('tiroler_heim'); else r = await viaMessage({ typ: 'simila:beispiel', name: 'tiroler_heim', sprache: lang });
     simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   catch (e) { simStatus(T('simErr') + e.message); throw e; }
 }
 function b64ToBuf(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
-function bakedPayload(ex) { return { dateien: ex.dateien.map(function (d) { return { name: d.name, daten: d.b64 ? b64ToBuf(d.b64) : d.text }; }), zuordnung: MAPPING, titel: ex['titel_' + lang] || ex.titel_en, sprache: lang }; }
+function bakedPayload(ex) { return { dateien: ex.dateien.map(function (d) { return { name: d.name, daten: d.b64 ? b64ToBuf(d.b64) : d.text }; }), zuordnung: MAPPING, titel: ex['titel_' + lang] || ex.titel_en, sprache: lang, platzKey: 'wien_' + ex.id }; }
 function registerBaked() { var S = simApi(); if (!S || !S.registriereBeispiel || !BAKED) return; var cw = frame.contentWindow;
   BAKED.forEach(function (ex) { var pl = bakedPayload(ex); try { S.registriereBeispiel('wien_' + ex.id, { dateien: pl.dateien.map(function (d) { return { name: d.name, daten: toRealm(d.daten, cw) }; }), zuordnung: JSON.stringify(MAPPING), titel: pl.titel }); } catch (e) { console.warn(e); } }); }
 function renderExamples() {
@@ -1317,12 +1337,12 @@ async function loadBaked(i) {
   selectPlace(ex.lat, ex.lon); map.setView([ex.lat, ex.lon], 17);
   var fl = JSON.parse(pl.dateien.filter(function (d) { return d.name === 'fmzk_flaechen.geojson'; })[0].daten).features, da = JSON.parse(pl.dateien.filter(function (d) { return d.name === 'fmzk_daecher.geojson'; })[0].daten).features,
     tr = JSON.parse(pl.dateien.filter(function (d) { return d.name === 'baeume.geojson'; })[0].daten).features;
-  var cat = tr.filter(function (t) { return t.properties.quelle.indexOf('nDSM') < 0; }), nd = tr.filter(function (t) { return t.properties.quelle.indexOf('nDSM') >= 0; });
+  var isNd = function (t) { return t.properties.quelle === 'ndsm' || String(t.properties.quelle_text || t.properties.quelle).indexOf('nDSM') >= 0; }, cat = tr.filter(function (t) { return !isNd(t); }), nd = tr.filter(isNd);
   state.place.x0 = ex.x0; state.place.y0 = ex.y0;
   state.result = { place: state.place, files: pl.dateien, flaechen: fl, daecher: da, trees: cat, ndsmTrees: nd, zmin: ex.meta.zmin, zmax: ex.meta.zmax, slope: ex.meta.slope, info: { warnings: [] }, payload: pl };
   state.steps = []; renderSteps(); renderResult(); window.StewardshipLab.result = state.result;
   var S = simApi();
-  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var r = await S.ladeBeispiel('wien_' + ex.id); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
+  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var pv = platzVor('wien_' + ex.id); var r = await S.ladeBeispiel('wien_' + ex.id); platzNach(pv); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   return loadIntoSimila(pl);
 }
 function showErr(t) { $('errText').textContent = t; $('errBox').style.display = 'block'; }

@@ -9615,6 +9615,7 @@ var PlanCore = function() {
         G.psi0[kk2] = psi;
       });
     });
+    if (opt.platzieren && P.platzFlaechen) P.platzFlaechen(M, G, opt, Q, KL, KLQ, mAnt);
     M.roofs = [];
     (Ls.daecher ? Ls.daecher.features : []).forEach(function(f) {
       if (!f.geom) return;
@@ -9739,6 +9740,7 @@ var PlanCore = function() {
       var p = f.props, c3 = f.geom.coordinates;
       M.trees.push(mkTree({ id: "ref_baumkataster:" + f.id, layer: "ref_baumkataster", fid: f.id, nr: "Straße " + (p.BAUMNUMMER || f.id), x: c3[0], y: c3[1], art: p.GATTUNG_ART, typ: "laubbaum", d0: Math.max(w("pflanzen.ogd_min").krone, P.klasseMitte(p.KRONENDURCHMESSER_TXT) || +p.kronendurchmesser_m || w("pflanzen.ogd_min").krone), h0: Math.max(w("pflanzen.ogd_min").hoehe, P.klasseMitte(p.BAUMHOEHE_TXT) || +p.hoehe_m || w("pflanzen.ogd_min").hoehe), innen: false }, Q));
     });
+    if (opt.platzieren && P.platzGehoelze) P.platzGehoelze(M, opt, Q, mkTree, gr);
     if (P.artUnbekanntAnwenden && (P.ARTEN_UNB_AN || opt.artZuordnung)) P.artUnbekanntAnwenden(M, opt);
     if (kk.n) M.log.push("v4.22 Kronen: " + kk.n + " Kronendurchmesser auf " + P.spielParam(Q, "krone.max_d_zu_h") + " × Höhe begrenzt [A]");
     var D = P.makeGrid(bb, w("aufbau.dsm_zelle"), w("aufbau.dsm_rand"));
@@ -12959,6 +12961,14 @@ var PlanCore = function() {
       text: "v4.20 (opt.pflegeMuster): Projektleitung’ Pflegemuster der letzten Jahre als Vorlage, ausdrücklich Annahme [A] (FB-149: „nimms bitte als Annahme und nicht Wahrheit“). Rasen 4 Schnitte April, Mai, Juni, Oktober (je Monatsmitte [A]), 6 cm, mit Sack (Ziel nächstgelegene Mulchscheibe/Kompost [P]). Hangwiese 2 Schnitte Mai, Oktober, 12 cm, ohne Sack, auf der Fläche gemulcht [P]. Beide mit demselben 60-cm-Elektromäher [P] (vorher Hangwiese Motorsense). Gilt nur für Mahd-Routinen der Klassen RASEN/WIESE ohne eigene Termine."
     },
     // v4.22 (FB-152): generische Arten für Gehölze ohne erkannte Art (nur mit opt.artUnbekannt); Spielparameter, nie im Kern-Hash.
+    { id: "platz.baum_hoehe_m", ohneHash: true, wert: 4, u: "m", tag: "A", text: "v5.0 (opt.platzieren): Vorschlag Höhe eines platzierten Baums (Baumschulware Hochstamm 3–5 m), im Dialog änderbar." },
+    { id: "platz.baum_krone_m", ohneHash: true, wert: 2, u: "m", tag: "A", text: "v5.0: Vorschlag Kronendurchmesser eines platzierten Baums, im Dialog änderbar." },
+    { id: "platz.hecke_breite_m", ohneHash: true, wert: 1, u: "m", tag: "A", text: "v5.0: Vorschlag Heckenbreite (geschnittene Hecke 0,6–1,5 m); Krone der Heckensträucher bleibt auf diese Breite begrenzt (Schnitt implizit)." },
+    { id: "platz.hecke_hoehe_m", ohneHash: true, wert: 1.8, u: "m", tag: "A", text: "v5.0: Vorschlag Heckenhöhe; über 3,5 m Typ Großstrauch, sonst Strauch." },
+    { id: "platz.hecke_abstand_m", ohneHash: true, wert: 1, u: "m", tag: "A", text: "v5.0: Pflanzabstand der Heckensträucher entlang der Linie (übliche Heckenpflanzung 0,5–1,2 m; ein Strauch steht für die Pflanzen eines Laufmeters)." },
+    { id: "platz.bank_laenge_m", ohneHash: true, wert: 2, u: "m", tag: "A", text: "v5.0: Bank inkl. befestigtem Fußraum – Länge der versiegelten Fläche (Klasse VERS, keine Vegetation, Abfluss wie versiegelt)." },
+    { id: "platz.bank_tiefe_m", ohneHash: true, wert: 1.2, u: "m", tag: "A", text: "v5.0: Bank inkl. befestigtem Fußraum – Tiefe der versiegelten Fläche." },
+    { id: "platz.bank_zell_anteil", ohneHash: true, wert: 0.3, u: "–", tag: "A", text: "v5.0: Mindestanteil der Bankfläche an einer Zelle, damit die Zelle befestigt wird (kleine Fläche, sonst fiele sie bei 1-m-Zellen durch)." },
     { id: "krone.max_d_zu_h", ohneHash: true, wert: 1.2, u: "–", tag: "A", text: "v4.22 (opt.kroneKappe, DI 15.12.2026): Plausibilitätsgrenze Kronendurchmesser ≤ Faktor × Höhe beim Import von Bestandsbäumen mit hoehe_m (nDSM-Kronen von 14–15,5 m bei 8–11 m Höhe sind meist Strauchmassen). Freistehende Laubbäume ca. 0,6–1,2 [A]." },
     { id: "artunbekannt.fek_laub", ohneHash: true, wert: 0.5, u: "–", tag: "A", text: "v4.22 (opt.artUnbekannt): Samenmenge der generischen Art „Laubgehölz, Art unbekannt“ relativ zu einer bekannten Art (vorsichtig, Spanne 0,25–1). Vektoren nur Schwerkraft (spiel.lambda_schwerkraft_m) und Vogel (spiel.lambda_vogel_m), kein Wind, keine Ausläufer." },
     { id: "artunbekannt.fek_nadel", ohneHash: true, wert: 0.3, u: "–", tag: "A", text: "v4.22: Samenmenge „Nadelgehölz, Art unbekannt“ (nur Schwerkraft; Wind bewusst aus, Spanne 0,1–1)." },
@@ -19961,6 +19971,90 @@ var PlanCore = function() {
     }
     return d0;
   };
+  P.platzierenAn = function(opt) {
+    return !!(opt && opt.platzieren === true && Array.isArray(opt.platzierung) && opt.platzierung.length);
+  };
+  if (P.UI_STANDARD) P.UI_STANDARD.platzieren = true;
+  P.PLATZ_TYPEN = ["baum", "beet", "hecke", "bank"];
+  P.platzBankGeom = function(e, Q) {
+    var L = P.spielParam(Q, "platz.bank_laenge_m"), T = P.spielParam(Q, "platz.bank_tiefe_m"), a = (+e.winkel || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    var pts = [[-L / 2, -T / 2], [L / 2, -T / 2], [L / 2, T / 2], [-L / 2, T / 2], [-L / 2, -T / 2]].map(function(p) {
+      return [e.x + p[0] * c - p[1] * s, e.y + p[0] * s + p[1] * c];
+    });
+    return { type: "Polygon", coordinates: [pts] };
+  };
+  P.platzLinienPunkte = function(coords, s) {
+    var out = [], rest = s / 2;
+    for (var i = 1; i < coords.length; i++) {
+      var a = coords[i - 1], b = coords[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), t = rest;
+      while (t <= len + 1e-9) {
+        out.push([a[0] + (b[0] - a[0]) * t / len, a[1] + (b[1] - a[1]) * t / len]);
+        t += s;
+      }
+      rest = t - len;
+    }
+    if (!out.length && coords.length) {
+      var m = coords[Math.floor(coords.length / 2)];
+      out.push([m[0], m[1]]);
+    }
+    return out;
+  };
+  P.platzFlaechen = function(M, G, opt, Q, KL2, KLQ, mAnt) {
+    if (!P.platzierenAn(opt)) return;
+    var n = { beet: 0, hecke: 0, bank: 0 }, z = { beet: 0, hecke: 0, bank: 0 };
+    function setze(r, cl, code, schwelle, id) {
+      M.featCells["platz:" + id] = r;
+      r.idx.forEach(function(kk, i) {
+        if (r.fr[i] < schwelle || !G.mask[kk]) return;
+        G.cls0[kk] = cl;
+        G.code0[kk] = code;
+        G.belag0[kk] = "";
+        G.psi0[kk] = KLQ[cl].psi;
+        z[code.slice(6)]++;
+      });
+    }
+    opt.platzierung.forEach(function(e) {
+      if (!e || !e.typ) return;
+      if (e.typ === "beet" && e.geom) {
+        setze(P.rasterizeGeom(G, e.geom), KL2.BEET, "platz_beet", mAnt, e.id);
+        n.beet++;
+      } else if (e.typ === "hecke" && e.geom) {
+        var b = +e.breite || P.spielParam(Q, "platz.hecke_breite_m");
+        setze(P.rasterizeGeom(G, e.geom, { puffer: b / 2, sub: 2 }), KL2.STRAUCH, "platz_hecke", mAnt, e.id);
+        n.hecke++;
+      } else if (e.typ === "bank" && e.x != null) {
+        setze(P.rasterizeGeom(G, P.platzBankGeom(e, Q), { sub: 4 }), KL2.VERS, "platz_bank", P.spielParam(Q, "platz.bank_zell_anteil"), e.id);
+        n.bank++;
+      }
+    });
+    M.platz = { flaechen: n, zellen: z };
+  };
+  P.platzGehoelze = function(M, opt, Q, mkTree2, gr) {
+    if (!P.platzierenAn(opt)) return;
+    var nb = 0, ns = 0;
+    opt.platzierung.forEach(function(e) {
+      if (!e || !e.typ) return;
+      if (e.typ === "baum" && e.x != null) {
+        var d = +e.krone || P.spielParam(Q, "platz.baum_krone_m"), h = +e.hoehe || P.spielParam(Q, "platz.baum_hoehe_m");
+        M.trees.push(mkTree2({ id: "platz:" + e.id, layer: "platz", fid: e.id, nr: e.name || "Baum " + e.id, x: +e.x, y: +e.y, art: e.art || null, typ: e.art ? null : "laubbaum", d0: d, h0: h, vit: 1, innen: P.pointInGeom(+e.x, +e.y, gr), grf: null }, Q));
+        M.trees[M.trees.length - 1].platziert = true;
+        nb++;
+      } else if (e.typ === "hecke" && e.geom) {
+        var b = +e.breite || P.spielParam(Q, "platz.hecke_breite_m"), hh = +e.hoehe || P.spielParam(Q, "platz.hecke_hoehe_m"), s = P.spielParam(Q, "platz.hecke_abstand_m");
+        var lines = e.geom.type === "MultiLineString" ? e.geom.coordinates : [e.geom.coordinates], i = 0;
+        lines.forEach(function(ln) {
+          P.platzLinienPunkte(ln, s).forEach(function(p) {
+            i++;
+            M.trees.push(mkTree2({ id: "platz:" + e.id + ":" + i, layer: "platz", fid: e.id, nr: (e.name || "Hecke " + e.id) + " · " + i, x: p[0], y: p[1], art: e.art || null, typ: hh > 3.5 ? "grossstrauch" : "strauch", d0: b, dmax: b, h0: hh, vit: 1, innen: P.pointInGeom(p[0], p[1], gr), grf: null }, Q));
+            M.trees[M.trees.length - 1].platziert = true;
+            ns++;
+          });
+        });
+      }
+    });
+    M.platz = Object.assign(M.platz || {}, { baeume: nb, heckenstraeucher: ns });
+    M.log.push("v5.0 Platzieren: " + nb + " Bäume, " + ns + " Heckensträucher" + (M.platz.flaechen ? ", " + M.platz.flaechen.beet + " Beete, " + M.platz.flaechen.hecke + " Heckenstreifen, " + M.platz.flaechen.bank + " Bänke" : "") + " [A]");
+  };
   (function() {
     var module2 = { exports: null };
     module2.exports = function(P2) {
@@ -20656,7 +20750,8 @@ body.planOn>#overlay,body.planOn>#app,body.planOn>header,body.planOn>footer,body
 #pCoord{position:absolute;right:8px;bottom:6px;font:11px monospace;background:#fffdf7cc;padding:2px 6px;border-radius:5px}
 #pScale{position:absolute;left:8px;bottom:8px;font-size:11px}
 #pScale div{height:5px;border:1px solid #333;border-top:none;background:linear-gradient(90deg,#333 50%,#fff 50%)}
-#pBadge{position:absolute;right:8px;top:8px;background:#fffdf7e8;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;max-width:50%}
+#pBadge{position:absolute;right:8px;top:8px;background:#fffdf7e8;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;max-width:50%;pointer-events:none}   
+#pBadge a,#pBadge button,#pBadge input,#pBadge select,#pBadge label{pointer-events:auto}
 #planApp:not(.simDev) #pTabs [data-p="chk"]{display:none} 
 #pTime{grid-column:1 / span 3;grid-row:4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 #pTime input[type=range]#pSlider{flex:1;min-width:160px}
@@ -20774,7 +20869,7 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
 </style>
 <div id="planApp" aria-label="Plan-Modus">
   <div id="pTop">
-    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22.2 · Vektor + Raster">v4.22.2</span></h2>
+    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v5.0.1 · Vektor + Raster">v5.0.1</span></h2>
     <label>Projekt <select id="pScen"></select></label>
     <button id="pImport" title="GeoPackage, GeoJSON, Shapefile-ZIP, CSV-Punkte, GeoTIFF, ASC, QML">📥 Import</button>
     <input type="file" id="pFile" multiple style="display:none" accept=".gpkg,.geojson,.json,.zip,.csv,.txt,.tif,.tiff,.asc,.qml">
@@ -22330,8 +22425,12 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
         } else if (!poly && d <= 0) poly = { L, f };
       }
     }
-    var h = best.point || best.line;
-    if (h) return { L: h.L, f: h.f };
+    var pl = S.platzHit ? S.platzHit(w, tol) : null;
+    if (pl && pl.point && (!best.point || pl.point.d < best.point.d)) return { platz: pl.point.e };
+    if (best.point) return { L: best.point.L, f: best.point.f };
+    if (pl && pl.line && (!best.line || pl.line.d < best.line.d)) return { platz: pl.line.e };
+    if (best.line) return { L: best.line.L, f: best.line.f };
+    if (pl && pl.poly) return { platz: pl.poly.e };
     return poly;
   }
   function showObject(L, f) {
@@ -22846,6 +22945,13 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
     cv.classList.remove("drag");
     if (drag && !drag.moved) {
       var r = cv.getBoundingClientRect(), h = hitTest(e.clientX - r.left, e.clientY - r.top);
+      if (h && h.platz) {
+        S.sel = null;
+        if (S.platzOeffnen) S.platzOeffnen(h.platz);
+        draw();
+        drag = null;
+        return;
+      }
       S.sel = h;
       if (h) showObject(h.L, h.f);
       if (S.onPick) S.onPick(h, s2w(e.clientX - r.left, e.clientY - r.top));
@@ -24991,7 +25097,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     Object.keys(o).forEach(function(k) {
       vorher[k] = kop(o[k]);
     });
-    var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "ablaufKapazitaet", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "artUnbekannt", "artZuordnung", "kroneKappe"];
+    var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "ablaufKapazitaet", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "artUnbekannt", "artZuordnung", "kroneKappe", "platzieren", "platzierung"];
     Object.keys(zo).forEach(function(k) {
       o[k] = kop(zo[k]);
     });
@@ -25002,6 +25108,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     if (o.konkurrenz == null) o.konkurrenz = false;
     if (!Array.isArray(o.routinen)) o.routinen = [];
     o.zellZustand = true;
+    if (S.platzAusSpielstand) S.platzAusSpielstand(o.platzierung || null);
     S.artZuordnung = o.artZuordnung ? JSON.parse(JSON.stringify(o.artZuordnung)) : {};
     return vorher;
   }
@@ -25760,7 +25867,7 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     // v4.7.1 FB-064: Alle Haken im Panel für neue Läufe voreingestellt (P.UI_STANDARD, gemerkt unter sukz.ui.4.7.1.<id>)
     konk: S.uiStandard ? S.uiStandard("konkurrenz") : S.konkurrenzStandard ? S.konkurrenzStandard() : true,
     v45: function() {
-      var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "krautStreu", "maehsack", "pflegeMuster", "mulchringe", "artUnbekannt", "kroneKappe"], o = {}, i;
+      var ids = ["konkurrenz", "arten45", "licht45", "wurzelK3", "humusWasser", "laNurBoden", "humusAtmung", "bodenLage", "streuNurE", "routinenV2", "kartierung2612", "rahmenWege", "ueberlauf", "laubVerteilung", "schwenkrohre", "wetterMessreihe", "wetterGenerator", "wetterWeiter", "klima11", "infiltration", "infiltrationBedeckung", "infiltrationZufluss", "routinenZeit", "krautStreu", "maehsack", "pflegeMuster", "mulchringe", "artUnbekannt", "kroneKappe", "platzieren"], o = {}, i;
       for (i = 0; i < ids.length; i++) o[ids[i]] = S.uiStandard ? S.uiStandard(ids[i]) : ids[i] === "konkurrenz" || ids[i] === "laNurBoden" || ids[i] === "humusAtmung";
       return o;
     }()
@@ -25855,6 +25962,9 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     } },
     { id: "kroneKappe", kurz: "Kronendurchmesser höchstens 1,2 × Höhe (Import)", icon: "📏", kurz_en: "Crown diameter at most 1.2 × height (import)", text_en: "v4.22: Existing trees with a height value (e.g. from the laser scan/nDSM) get a crown diameter of at most 1.2 × height in the run [A, register krone.max_d_zu_h]. Very wide, low crowns are usually shrub masses. Trees without a height stay unchanged.", text: "v4.22 (DI 15.12.2026): Bestandsbäume mit Höhenangabe (z. B. aus dem Laserscan/nDSM) bekommen beim Lauf höchstens einen Kronendurchmesser von 1,2 × Höhe [A, Register krone.max_d_zu_h]. Sehr breite, niedrige Kronen sind meist Strauchmassen. Bäume ohne Höhe (z. B. Tiroler Heim ohne hoehe_m) bleiben unverändert.", da: function() {
       return !!P.kroneKappe;
+    } },
+    { id: "platzieren", kurz: "Elemente platzieren: Baum, Beet, Hecke, Bank (✚ an der Karte)", icon: "✚", kurz_en: "Place elements: tree, bed, hedge, bench (✚ on the map)", text_en: "v5.0: Use ✚ on the left of the map to place, move and delete trees (species, height, crown), beds (area), hedges (line, species, width, height) and benches. They take effect in the next run: a tree like a mapped tree (seed source, shade, litter), a bed like mapped beds, a hedge as a woody strip with shrubs every 1 m [A], a bench as a paved area 2 × 1.2 m without vegetation [A]. The elements are saved in the game state.", text: "v5.0 (Projektleitung 15.12.2026): Mit ✚ links an der Karte Bäume (Art, Höhe, Krone), Beete (Fläche), Hecken (Linie, Art, Breite, Höhe) und Bänke platzieren, verschieben und löschen. Sie wirken im nächsten Lauf: Baum wie ein kartierter Baum (Samenquelle, Schatten, Streu), Beet wie kartierte Beete, Hecke als Gehölzstreifen mit Sträuchern je 1 m [A], Bank als befestigte Fläche 2 × 1,2 m ohne Vegetation [A]. Die Elemente werden im Spielstand gespeichert.", da: function() {
+      return !!P.platzierenAn;
     } },
     { id: "rahmenWege", kurz: "Rahmenpflege hält Wege frei", icon: "🧹", text: "v4.9.2 (FB-096): Die Routine „Rahmenpflege“ (Wege, Mähkanten) entfernt jedes Jahr im Sommer alle Keimlinge und Jungwuchs-Gehölze auf Wegzellen (teilversiegelt, Kies) [A: Wirkung 100 %]. Aus = wie bisher: Rahmenpflege zählt nur Arbeitszeit, auf den Wegen wachsen Gehölze auf. Bereits etablierte Bäume bleiben.", da: function() {
       return !!P.rahmenWegeAn;
@@ -26513,7 +26623,7 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     }), v45n = v45Aktiv(B.v45).length;
     if (v45da.length) {
       if (B.spielstandHinweis) h += '<p class="hint2" id="bSpielstandHinweis" style="margin:4px 0 2px;color:#3d5a34">↩ ' + S.esc(B.spielstandHinweis) + " Die Haken darunter zeigen die Einstellungen des geladenen Spielstands.</p>";
-      h += '<details id="bV45"' + (B.v45Offen ? " open" : "") + "><summary>" + (S.uiLang && S.uiLang() === "en" ? "New in v4.4–v4.22" : "Neu in v4.4–v4.22") + ' <span class="bsub2">' + (v45n === v45da.length ? "alle an (Standard für neue Läufe)" : v45n ? v45n + " von " + v45da.length + " an" : "alle aus") + '</span></summary><div class="v45liste">';
+      h += '<details id="bV45"' + (B.v45Offen ? " open" : "") + "><summary>" + (S.uiLang && S.uiLang() === "en" ? "New in v4.4–v5.0" : "Neu in v4.4–v5.0") + ' <span class="bsub2">' + (v45n === v45da.length ? "alle an (Standard für neue Läufe)" : v45n ? v45n + " von " + v45da.length + " an" : "alle aus") + '</span></summary><div class="v45liste">';
       var en45 = !!(S.uiLang && S.uiLang() === "en");
       v45da.forEach(function(x) {
         var ku = en45 && x.kurz_en || x.kurz, tx = en45 && x.text_en || x.text;
@@ -26714,6 +26824,8 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     else delete o.bauwerke;
     if (S.artZuordnung && Object.keys(S.artZuordnung).length && P.artUnbekanntAnwenden) o.artZuordnung = JSON.parse(JSON.stringify(S.artZuordnung));
     else delete o.artZuordnung;
+    if (S.platzOpt) S.platzOpt(o);
+    else delete o.platzierung;
     if (o.kartierungStart) o.arten45 = true;
     o.konkurrenz = !!B.konk;
     if (s.startJahr != null) S.startJahr = s.startJahr;
@@ -29239,6 +29351,585 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
   S.rzUI = UI;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bau);
   else bau();
+})();
+</script>
+
+<style>
+
+#plLeiste{position:absolute;left:48px;top:8px;z-index:6;background:#fffdf7f2;border:1px solid #c9d6c0;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 3px 12px rgba(0,0,0,.18);font:12px system-ui;min-width:150px}
+#plLeiste[hidden]{display:none}
+#plLeiste .plkopf{font-weight:700;color:#2e4a2a;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#plLeiste .plkopf button{border:0;background:transparent;cursor:pointer;font-size:14px;padding:0 2px}
+#plLeiste button.plw{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #d8e0d2;background:#fff;border-radius:7px;padding:5px 8px;cursor:pointer;font:600 12px system-ui;color:#2e3a2a}
+#plLeiste button.plw:hover{background:#eef4ea}
+#plLeiste button.plw.on{background:#2e4a2a;color:#fff;border-color:#2e4a2a}
+#plLeiste button.plw span.i{font-size:16px;width:20px;text-align:center}
+#plLeiste .plsep{border-top:1px solid #e3e8de;margin:2px 0}
+#plLeiste .plinfo{font-size:11px;color:#5d6b57;line-height:1.35;max-width:170px}
+#plLeiste .plwarn{font-size:11px;color:#8a4b00;background:#fff4e0;border-radius:6px;padding:4px 6px;max-width:170px}
+#plBanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:9;background:#2e4a2a;color:#fff;border-radius:8px;padding:6px 10px;font:12px system-ui;display:flex;gap:8px;align-items:center;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#plBanner[hidden]{display:none}
+#plBanner button{font:600 11px system-ui;border:1px solid #fff;background:transparent;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer}
+#plBanner button.hell{background:#fff;color:#2e4a2a}
+#plDlg{position:absolute;right:12px;top:56px;z-index:10;width:270px;background:#fffdf7;border:1px solid #b9c9ae;border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:12px system-ui}
+#plDlg[hidden]{display:none}
+#plDlg h4{margin:0 0 6px;color:#2e4a2a;font-size:14px}
+#plDlg label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+#plDlg label span{color:#3f4a3a}
+#plDlg input[type=number]{width:70px}
+#plDlg select{max-width:160px}
+#plDlg .plhint{font-size:11px;color:#5d6b57;margin:6px 0 0;line-height:1.35}
+#plDlg .plbtns{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+#plDlg .plbtns button{font:600 12px system-ui;border-radius:7px;padding:4px 10px;cursor:pointer;border:1px solid #2e4a2a;background:#fff;color:#2e4a2a}
+#plDlg .plbtns button.primar{background:#2e4a2a;color:#fff}
+#plDlg .plbtns button.weg{border-color:#a33;color:#a33;margin-right:auto}
+</style>
+<script>
+(function() {
+  var S = window.PLAN, P = window.PlanCore;
+  if (!S || !P) return;
+  var $ = function(id) {
+    return document.getElementById(id);
+  };
+  var esc = function(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function(c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var pm = function(id) {
+    return P.spielParam(null, id);
+  };
+  var UI = { modus: null, pts: [], maus: null, dlg: null, zieh: null, offen: false };
+  var EN = function() {
+    return !!(S.uiLang && S.uiLang() === "en");
+  }, tr = function(de, en) {
+    return EN() ? en : de;
+  };
+  var NAMEN_DE = { baum: "Baum", beet: "Beet", hecke: "Hecke", bank: "Bank" }, NAMEN_EN = { baum: "Tree", beet: "Bed", hecke: "Hedge", bank: "Bench" };
+  var NAMEN = new Proxy({}, { get: function(o, k) {
+    return (EN() ? NAMEN_EN : NAMEN_DE)[k];
+  } }), ICON = { baum: "🌳", beet: "🟫", hecke: "🌿", bank: "🪑" };
+  S.platz = S.platz || { liste: [], n: 0 };
+  function projKey() {
+    var p = S.proj || {};
+    return "sukz.platz.v5." + (p.id || p.name || p.titel || ($("pScen") || {}).value || "projekt");
+  }
+  var geladenFuer = null;
+  function laden() {
+    var k = projKey();
+    geladenFuer = k;
+    try {
+      var t = localStorage.getItem(k);
+      S.platz = t ? JSON.parse(t) : { liste: [], n: 0 };
+    } catch (e) {
+      S.platz = { liste: [], n: 0 };
+    }
+    if (!S.platz.liste) S.platz = { liste: [], n: 0 };
+  }
+  function sichern() {
+    try {
+      localStorage.setItem(projKey(), JSON.stringify(S.platz));
+    } catch (e) {
+    }
+  }
+  function geaendert(txt) {
+    sichern();
+    leisteRender();
+    if (S.draw) S.draw();
+    if (txt && S.toast) S.toast(txt);
+  }
+  S.platzListe = function() {
+    return S.platz && S.platz.liste || [];
+  };
+  S.platzSetzen = function(liste) {
+    S.platz = { liste: JSON.parse(JSON.stringify(liste || [])), n: 0 };
+    S.platz.liste.forEach(function(e) {
+      var m = /(\d+)$/.exec(e.id || "");
+      if (m) S.platz.n = Math.max(S.platz.n, +m[1]);
+    });
+    geaendert();
+  };
+  S.platzOpt = function(o) {
+    var L = S.platzListe();
+    if (o.platzieren && L.length) o.platzierung = JSON.parse(JSON.stringify(L));
+    else delete o.platzierung;
+  };
+  S.platzAusSpielstand = function(liste) {
+    if (Array.isArray(liste)) S.platzSetzen(liste);
+  };
+  function hakenAn() {
+    return S.v45Haken ? S.v45Haken("platzieren") : true;
+  }
+  function hit(w) {
+    var L = S.platzListe(), tol = 8 / S.view.s;
+    for (var i = L.length - 1; i >= 0; i--) {
+      var e = L[i];
+      if (e.typ === "baum") {
+        if (Math.hypot(w[0] - e.x, w[1] - e.y) <= Math.max((+e.krone || 2) / 2, tol)) return e;
+      } else if (e.typ === "bank") {
+        if (P.pointInGeom(w[0], w[1], P.platzBankGeom(e, null)) || Math.hypot(w[0] - e.x, w[1] - e.y) <= tol) return e;
+      } else if (e.typ === "hecke") {
+        if (P.distToGeom(w[0], w[1], e.geom) <= Math.max((+e.breite || 1) / 2, tol)) return e;
+      } else if (e.typ === "beet") {
+        if (P.pointInGeom(w[0], w[1], e.geom)) return e;
+      }
+    }
+    return null;
+  }
+  S.platzHit = function(w, tol) {
+    var L = S.platzListe();
+    if (!P.platzierenAn || !L.length) return null;
+    var r = { point: null, line: null, poly: null };
+    for (var i = L.length - 1; i >= 0; i--) {
+      var e = L[i], d;
+      if (e.typ === "baum" || e.typ === "bank") {
+        d = Math.hypot(w[0] - e.x, w[1] - e.y);
+        if (e.typ === "bank" && P.pointInGeom(w[0], w[1], P.platzBankGeom(e, null))) d = 0;
+        if (d <= tol * 1.6 && (!r.point || d < r.point.d)) r.point = { e, d };
+      } else if (e.typ === "hecke" && e.geom) {
+        d = P.distToGeom(w[0], w[1], e.geom);
+        if (d <= Math.max((+e.breite || 1) / 2, tol) && (!r.line || d < r.line.d)) r.line = { e, d };
+      } else if (e.typ === "beet" && e.geom && !r.poly && P.pointInGeom(w[0], w[1], e.geom)) r.poly = { e, d: 0 };
+    }
+    return r.point || r.line || r.poly ? r : null;
+  };
+  S.platzOeffnen = function(e) {
+    if (UI.dlg) dlgZu();
+    dlgOeffnen(e, false);
+  };
+  function verschiebe(e, dx, dy) {
+    if (e.x != null) {
+      e.x += dx;
+      e.y += dy;
+    }
+    if (e.geom) {
+      var mv = function(c) {
+        return typeof c[0] === "number" ? [c[0] + dx, c[1] + dy] : c.map(mv);
+      };
+      e.geom = { type: e.geom.type, coordinates: mv(e.geom.coordinates) };
+    }
+  }
+  function rund(v) {
+    return Math.round(v * 100) / 100;
+  }
+  function pfad(ctx, coords, zu) {
+    coords.forEach(function(c, i) {
+      var p = S.w2s(c[0], c[1]);
+      if (i) ctx.lineTo(p[0], p[1]);
+      else ctx.moveTo(p[0], p[1]);
+    });
+    if (zu) ctx.closePath();
+  }
+  function zeichnen(ctx) {
+    var L = S.platzListe();
+    if (!L.length && !UI.modus) return;
+    var s = S.view.s, aus = !hakenAn();
+    ctx.save();
+    ctx.globalAlpha = aus ? 0.45 : 1;
+    L.forEach(function(e) {
+      var sel = UI.dlg && UI.dlg.e === e;
+      if (e.typ === "beet") {
+        ctx.beginPath();
+        pfad(ctx, e.geom.coordinates[0], true);
+        ctx.fillStyle = "rgba(150,95,45,.45)";
+        ctx.fill();
+        ctx.setLineDash([5, 3]);
+        ctx.strokeStyle = sel ? "#ff2d55" : "#6b3f17";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (e.typ === "hecke") {
+        ctx.beginPath();
+        pfad(ctx, e.geom.coordinates, false);
+        ctx.strokeStyle = "rgba(40,110,45,.75)";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(4, (+e.breite || 1) * s);
+        ctx.stroke();
+        ctx.strokeStyle = sel ? "#ff2d55" : "#1d4d21";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (e.typ === "bank") {
+        ctx.beginPath();
+        pfad(ctx, P.platzBankGeom(e, null).coordinates[0], true);
+        ctx.fillStyle = "rgba(90,90,90,.75)";
+        ctx.fill();
+        ctx.strokeStyle = sel ? "#ff2d55" : "#333";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (e.typ === "baum") {
+        var p = S.w2s(e.x, e.y), r = Math.max(5, (+e.krone || 2) / 2 * s);
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], r, 0, 7);
+        ctx.fillStyle = "rgba(60,150,60,.35)";
+        ctx.fill();
+        ctx.strokeStyle = sel ? "#ff2d55" : "#1d6b25";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], 2.5, 0, 7);
+        ctx.fillStyle = "#5a3b1c";
+        ctx.fill();
+      }
+    });
+    if ((UI.modus === "beet" || UI.modus === "hecke") && UI.pts.length) {
+      var pts = UI.pts.concat(UI.maus ? [UI.maus] : []);
+      ctx.beginPath();
+      pfad(ctx, pts, UI.modus === "beet" && pts.length > 2);
+      ctx.strokeStyle = UI.modus === "beet" ? "#6b3f17" : "#1d4d21";
+      ctx.lineWidth = UI.modus === "hecke" ? Math.max(3, pm("platz.hecke_breite_m") * s) : 2;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      UI.pts.forEach(function(c) {
+        var p = S.w2s(c[0], c[1]);
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], 3.5, 0, 7);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.strokeStyle = "#2e4a2a";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+  var altAD = S.afterDraw;
+  S.afterDraw = function(ctx) {
+    if (altAD) altAD(ctx);
+    try {
+      zeichnen(ctx || S.ctx);
+    } catch (e) {
+      console.warn("platz zeichnen", e);
+    }
+  };
+  function leisteRender() {
+    var l = $("plLeiste");
+    if (!l) return;
+    var L = S.platzListe(), z = {};
+    L.forEach(function(e) {
+      z[e.typ] = (z[e.typ] || 0) + 1;
+    });
+    var h = '<div class="plkopf"><span>✚ ' + tr("Elemente platzieren", "Place elements") + '</span><button data-pl="zu" title="' + tr("Schließen", "Close") + '">✕</button></div>';
+    ["baum", "beet", "hecke", "bank"].map(function(k) {
+      return [k, NAMEN[k]];
+    }).forEach(function(x) {
+      h += '<button class="plw' + (UI.modus === x[0] ? " on" : "") + '" data-pl="' + x[0] + '"><span class="i">' + ICON[x[0]] + "</span>" + x[1] + (z[x[0]] ? ' <span style="margin-left:auto;font-weight:400;opacity:.7">' + z[x[0]] + "</span>" : "") + "</button>";
+    });
+    h += '<div class="plsep"></div>';
+    h += '<button class="plw' + (UI.modus === "verschieben" ? " on" : "") + '" data-pl="verschieben"><span class="i">✥</span>' + tr("Verschieben / Bearbeiten", "Move / edit") + "</button>";
+    h += '<button class="plw' + (UI.modus === "loeschen" ? " on" : "") + '" data-pl="loeschen"><span class="i">🗑</span>' + tr("Löschen", "Delete") + "</button>";
+    h += '<div class="plinfo">' + (L.length ? EN() ? L.length + " element" + (L.length > 1 ? "s" : "") + " placed · takes effect from the next run, saved in the game state." : L.length + " Element" + (L.length > 1 ? "e" : "") + " platziert · gilt ab dem nächsten Lauf, wird im Spielstand gespeichert." : tr("Werkzeug wählen, dann in die Karte klicken.", "Choose a tool, then click on the map.")) + "</div>";
+    if (!hakenAn()) h += '<div class="plwarn">' + tr("Haken „Elemente platzieren“ (Neu in v4.4–v5.0) ist aus – die Elemente wirken erst, wenn er an ist.", "Checkbox “Place elements” (New in v4.4–v5.0) is off – the elements only take effect when it is on.") + "</div>";
+    l.innerHTML = h;
+  }
+  function banner(html) {
+    var b = $("plBanner");
+    if (!b) return;
+    b.innerHTML = html || "";
+    b.hidden = !html;
+  }
+  function bannerZeigen() {
+    var m = UI.modus;
+    if (m === "baum") banner("<span>" + tr("🌳 In die Karte klicken, wo der Baum stehen soll · Esc beendet", "🌳 Click on the map where the tree should stand · Esc ends") + '</span><button data-plb="ab">' + tr("Fertig", "Done") + "</button>");
+    else if (m === "bank") banner("<span>" + tr("🪑 In die Karte klicken, wo die Bank stehen soll · Esc beendet", "🪑 Click on the map where the bench should stand · Esc ends") + '</span><button data-plb="ab">' + tr("Fertig", "Done") + "</button>");
+    else if (m === "beet") banner("<span>" + tr("🟫 Beet: Ecken anklicken (" + UI.pts.length + ") · Doppelklick oder „Fertig“ schließt · Esc bricht ab", "🟫 Bed: click the corners (" + UI.pts.length + ") · double-click or “Done” closes · Esc cancels") + '</span><button class="hell" data-plb="fertig">' + tr("Fertig", "Done") + '</button><button data-plb="ab">' + tr("Abbrechen", "Cancel") + "</button>");
+    else if (m === "hecke") banner("<span>" + tr("🌿 Hecke: Punkte der Linie anklicken (" + UI.pts.length + ") · Doppelklick oder „Fertig“ beendet · Esc bricht ab", "🌿 Hedge: click the points of the line (" + UI.pts.length + ") · double-click or “Done” ends · Esc cancels") + '</span><button class="hell" data-plb="fertig">' + tr("Fertig", "Done") + '</button><button data-plb="ab">' + tr("Abbrechen", "Cancel") + "</button>");
+    else if (m === "verschieben") banner("<span>" + tr("✥ Element ziehen zum Verschieben · kurz anklicken zum Bearbeiten · Esc beendet", "✥ Drag an element to move it · click briefly to edit · Esc ends") + '</span><button data-plb="ab">' + tr("Fertig", "Done") + "</button>");
+    else if (m === "loeschen") banner("<span>" + tr("🗑 Element anklicken zum Löschen · Esc beendet", "🗑 Click an element to delete it · Esc ends") + '</span><button data-plb="ab">' + tr("Fertig", "Done") + "</button>");
+    else banner("");
+  }
+  function modus(m) {
+    dlgZu();
+    UI.modus = UI.modus === m ? null : m;
+    UI.pts = [];
+    UI.maus = null;
+    if (S.cv) S.cv.style.cursor = UI.modus ? UI.modus === "verschieben" ? "move" : "crosshair" : "";
+    bannerZeigen();
+    leisteRender();
+    if (S.draw) S.draw();
+  }
+  S.platzModus = modus;
+  function artOptionen(sel, leer) {
+    var h = leer ? '<option value="">' + esc(leer) + "</option>" : "";
+    (P.artenAuswahl ? P.artenAuswahl() : []).forEach(function(a) {
+      h += '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + ">" + esc(EN() && a.name_en || a.name) + "</option>";
+    });
+    return h;
+  }
+  function zahl(id, label, wert, min, max, step, einheit) {
+    return "<label><span>" + label + '</span><span><input type="number" id="' + id + '" value="' + wert + '" min="' + min + '" max="' + max + '" step="' + step + '"> ' + einheit + "</span></label>";
+  }
+  function dlgOeffnen(e, neu) {
+    UI.dlg = { e, neu };
+    var d = $("plDlg"), h = "<h4>" + ICON[e.typ] + " " + NAMEN[e.typ] + (neu ? tr(" platzieren", " – place") : tr(" bearbeiten", " – edit")) + "</h4>";
+    h += "<label><span>" + tr("Name", "Name") + '</span><input type="text" id="plName" value="' + esc(e.name || "") + '" placeholder="' + NAMEN[e.typ] + " " + e.id.replace(/^p/, "") + '" style="width:140px"></label>';
+    if (e.typ === "baum") {
+      h += "<label><span>" + tr("Art", "Species") + '</span><select id="plArt">' + artOptionen(e.art) + "</select></label>" + zahl("plHoehe", tr("Höhe", "Height"), e.hoehe, 0.5, 40, 0.5, "m") + zahl("plKrone", tr("Krone Ø", "Crown Ø"), e.krone, 0.5, 30, 0.5, "m");
+      h += '<p class="plhint">' + tr("Wirkt wie ein kartierter Baum: Samenquelle (je nach Art), Schatten, Laubstreu, Wasserbedarf. Höhe und Krone: heutige Größe [A Vorschlag ", "Acts like a mapped tree: seed source (depending on species), shade, leaf litter, water demand. Height and crown: current size [A default ") + pm("platz.baum_hoehe_m") + " m / " + pm("platz.baum_krone_m") + " m].</p>";
+    } else if (e.typ === "hecke") {
+      h += "<label><span>" + tr("Art", "Species") + '</span><select id="plArt">' + artOptionen(e.art) + "</select></label>" + zahl("plBreite", tr("Breite", "Width"), e.breite, 0.3, 5, 0.1, "m") + zahl("plHoehe", tr("Höhe", "Height"), e.hoehe, 0.3, 8, 0.1, "m");
+      h += '<p class="plhint">' + tr("Länge ", "Length ") + rund(P.length(e.geom)).toFixed(1) + tr(" m · Gehölzstreifen in der Breite + ein Strauch je ", " m · woody strip of this width + one shrub every ") + pm("platz.hecke_abstand_m") + tr(" m [A]; die Breite bleibt (Schnitt), die Höhe wächst je nach Art.", " m [A]; the width stays (trimmed), the height grows by species.") + "</p>";
+    } else if (e.typ === "beet") h += '<p class="plhint">' + tr("Fläche ", "Area ") + rund(P.area(e.geom)).toFixed(1) + tr(" m² · wird wie ein kartiertes Beet gerechnet (Klasse „Beete“, Routinen für Beete wirken mit).", " m² · computed like a mapped bed (class “beds”, bed routines apply).") + "</p>";
+    else if (e.typ === "bank") {
+      h += zahl("plWinkel", tr("Drehung", "Rotation"), e.winkel || 0, -180, 180, 15, "°");
+      h += '<p class="plhint">' + tr("Bank mit befestigtem Fußraum ", "Bench with paved footing ") + pm("platz.bank_laenge_m") + " × " + pm("platz.bank_tiefe_m") + tr(" m [A]: versiegelt, keine Vegetation.", " m [A]: sealed, no vegetation.") + "</p>";
+    }
+    h += '<div class="plbtns">' + (neu ? "" : '<button class="weg" data-pld="weg">' + tr("Löschen", "Delete") + "</button>") + '<button data-pld="ab">' + tr("Abbrechen", "Cancel") + '</button><button class="primar" data-pld="ok">' + (neu ? tr("Platzieren", "Place") : tr("Übernehmen", "Apply")) + "</button></div>";
+    d.innerHTML = h;
+    d.hidden = false;
+    if (S.draw) S.draw();
+    var f = $("plName");
+    if (f && !neu) f.focus();
+  }
+  function dlgZu() {
+    var d = $("plDlg");
+    if (d) d.hidden = true;
+    UI.dlg = null;
+  }
+  function dlgOk() {
+    var x = UI.dlg;
+    if (!x) return;
+    var e = x.e, v = function(id) {
+      var el = $(id);
+      return el ? el.value : null;
+    }, num = function(id, def) {
+      var t = +v(id);
+      return t > 0 ? t : def;
+    };
+    var nm = (v("plName") || "").trim();
+    if (nm) e.name = nm;
+    else delete e.name;
+    if (e.typ === "baum") {
+      e.art = v("plArt") || null;
+      e.hoehe = num("plHoehe", e.hoehe);
+      e.krone = num("plKrone", e.krone);
+    }
+    if (e.typ === "hecke") {
+      e.art = v("plArt") || null;
+      e.breite = num("plBreite", e.breite);
+      e.hoehe = num("plHoehe", e.hoehe);
+    }
+    if (e.typ === "bank") e.winkel = +v("plWinkel") || 0;
+    if (x.neu) S.platz.liste.push(e);
+    dlgZu();
+    geaendert(EN() ? NAMEN[e.typ] + (x.neu ? " placed" : " changed") + " – takes effect from the next run" + (hakenAn() ? "" : " (checkbox “Place elements” is off)") : (x.neu ? NAMEN[e.typ] + " platziert" : NAMEN[e.typ] + " geändert") + " – gilt ab dem nächsten Lauf" + (hakenAn() ? "" : " (Haken „Elemente platzieren“ ist aus)"));
+  }
+  function loeschen(e) {
+    var i = S.platz.liste.indexOf(e);
+    if (i >= 0) S.platz.liste.splice(i, 1);
+    dlgZu();
+    geaendert(NAMEN[e.typ] + tr(" gelöscht", " deleted"));
+  }
+  function neuesElement(typ, w, geom) {
+    S.platz.n = (S.platz.n || 0) + 1;
+    var e = { id: "p" + S.platz.n, typ };
+    if (typ === "baum") Object.assign(e, { x: rund(w[0]), y: rund(w[1]), art: (P.artenAuswahl ? P.artenAuswahl() : []).some(function(a) {
+      return a.id === "linde";
+    }) ? "linde" : "ahorn", hoehe: pm("platz.baum_hoehe_m"), krone: pm("platz.baum_krone_m") });
+    if (typ === "bank") Object.assign(e, { x: rund(w[0]), y: rund(w[1]), winkel: 0 });
+    if (typ === "beet" || typ === "hecke") e.geom = geom;
+    if (typ === "hecke") Object.assign(e, { art: "amme", breite: pm("platz.hecke_breite_m"), hoehe: pm("platz.hecke_hoehe_m") });
+    if (S.grenze && e.x != null && !P.pointInGeom(e.x, e.y, S.grenze) && S.toast) S.toast(tr("Hinweis: außerhalb der Grundstücksgrenze – wirkt dort nur als Schattenwerfer/Samenquelle", "Note: outside the site boundary – acts there only as a shade caster/seed source"));
+    dlgOeffnen(e, true);
+  }
+  function zeichnenFertig(ok) {
+    var m = UI.modus, pts = UI.pts.slice();
+    UI.pts = [];
+    UI.maus = null;
+    if (ok && m === "beet" && pts.length >= 3) neuesElement("beet", null, { type: "Polygon", coordinates: [pts.map(function(c) {
+      return [rund(c[0]), rund(c[1])];
+    }).concat([[rund(pts[0][0]), rund(pts[0][1])]])] });
+    else if (ok && m === "hecke" && pts.length >= 2) neuesElement("hecke", null, { type: "LineString", coordinates: pts.map(function(c) {
+      return [rund(c[0]), rund(c[1])];
+    }) });
+    else if (ok && S.toast) S.toast(m === "beet" ? "Beet braucht mindestens 3 Ecken" : "Hecke braucht mindestens 2 Punkte");
+    bannerZeigen();
+    if (S.draw) S.draw();
+  }
+  function weltVon(e) {
+    var rc = S.cv.getBoundingClientRect();
+    return S.s2w(e.clientX - rc.left, e.clientY - rc.top);
+  }
+  function binden() {
+    var cv = S.cv;
+    if (!cv || cv._plGebunden) return;
+    cv._plGebunden = true;
+    var down = null;
+    cv.addEventListener("pointerdown", function(e) {
+      if (!UI.modus) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      down = { x: e.clientX, y: e.clientY, w: weltVon(e) };
+      if (UI.modus === "verschieben") {
+        var h = hit(down.w);
+        UI.zieh = h ? { e: h, w0: down.w, moved: false } : null;
+        if (h) {
+          try {
+            cv.setPointerCapture(e.pointerId);
+          } catch (x) {
+          }
+        }
+      }
+    }, true);
+    cv.addEventListener("pointermove", function(e) {
+      if (!UI.modus) return;
+      e.stopImmediatePropagation();
+      var w = weltVon(e);
+      if (UI.modus === "beet" || UI.modus === "hecke") {
+        UI.maus = w;
+        if (S.draw) S.draw();
+      }
+      if (UI.modus === "verschieben" && UI.zieh && down) {
+        var dx = w[0] - UI.zieh.w0[0], dy = w[1] - UI.zieh.w0[1];
+        if (UI.zieh.moved || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) {
+          verschiebe(UI.zieh.e, dx, dy);
+          UI.zieh.w0 = w;
+          UI.zieh.moved = true;
+          if (S.draw) S.draw();
+        }
+      }
+    }, true);
+    cv.addEventListener("pointerup", function(e) {
+      if (!UI.modus) return;
+      e.stopImmediatePropagation();
+      var w = weltVon(e), klick = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5;
+      down = null;
+      if (UI.modus === "verschieben") {
+        var z = UI.zieh;
+        UI.zieh = null;
+        if (z && z.moved) {
+          var e2 = z.e;
+          if (e2.x != null) {
+            e2.x = rund(e2.x);
+            e2.y = rund(e2.y);
+          }
+          geaendert(NAMEN[e2.typ] + tr(" verschoben – gilt ab dem nächsten Lauf", " moved – takes effect from the next run"));
+        } else if (klick) {
+          var h = hit(w);
+          if (h) dlgOeffnen(h, false);
+        }
+        return;
+      }
+      if (!klick) return;
+      if (UI.modus === "baum" || UI.modus === "bank") {
+        if (!UI.dlg) neuesElement(UI.modus, w);
+        return;
+      }
+      if (UI.modus === "loeschen") {
+        var h2 = hit(w);
+        if (h2) loeschen(h2);
+        else if (S.toast) S.toast(tr("Kein platziertes Element an dieser Stelle", "No placed element here"));
+        return;
+      }
+      if (UI.modus === "beet" || UI.modus === "hecke") {
+        if (UI.dlg) return;
+        UI.pts.push(w);
+        bannerZeigen();
+        if (S.draw) S.draw();
+      }
+    }, true);
+    cv.addEventListener("click", function(e) {
+      if (UI.modus) e.stopImmediatePropagation();
+    }, true);
+    cv.addEventListener("dblclick", function(e) {
+      if (UI.modus !== "beet" && UI.modus !== "hecke") return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      var tol = 4 / S.view.s;
+      while (UI.pts.length > 1 && Math.hypot(UI.pts[UI.pts.length - 1][0] - UI.pts[UI.pts.length - 2][0], UI.pts[UI.pts.length - 1][1] - UI.pts[UI.pts.length - 2][1]) < tol) UI.pts.pop();
+      zeichnenFertig(true);
+    }, true);
+    document.addEventListener("keydown", function(e) {
+      if (e.key !== "Escape") return;
+      if (UI.dlg) {
+        dlgZu();
+        if (S.draw) S.draw();
+        return;
+      }
+      if (UI.modus) modus(UI.modus);
+    });
+  }
+  function bau() {
+    var wrap = $("pMapWrap") || S.cv && S.cv.parentNode, tools = $("pMapTools");
+    if (!wrap || !tools || $("plLeiste")) return;
+    var k = document.createElement("button");
+    k.id = "plKnopf";
+    k.title = tr("Elemente platzieren: Baum, Beet, Hecke, Bank (v5.0)", "Place elements: tree, bed, hedge, bench (v5.0)");
+    k.textContent = "✚";
+    tools.appendChild(k);
+    var l = document.createElement("div");
+    l.id = "plLeiste";
+    l.hidden = true;
+    wrap.appendChild(l);
+    var b = document.createElement("div");
+    b.id = "plBanner";
+    b.hidden = true;
+    wrap.appendChild(b);
+    var d = document.createElement("div");
+    d.id = "plDlg";
+    d.hidden = true;
+    wrap.appendChild(d);
+    k.onclick = function() {
+      UI.offen = !UI.offen;
+      l.hidden = !UI.offen;
+      k.classList.toggle("on", UI.offen);
+      if (!UI.offen && UI.modus) modus(UI.modus);
+      leisteRender();
+    };
+    l.addEventListener("click", function(e) {
+      var t = e.target.closest("[data-pl]");
+      if (!t) return;
+      var a = t.getAttribute("data-pl");
+      if (a === "zu") {
+        k.click();
+        return;
+      }
+      modus(a);
+    });
+    b.addEventListener("click", function(e) {
+      var a = e.target.getAttribute("data-plb");
+      if (a === "fertig") zeichnenFertig(true);
+      else if (a === "ab") {
+        if (UI.modus === "beet" || UI.modus === "hecke") {
+          UI.pts = [];
+        }
+        modus(UI.modus);
+      }
+    });
+    d.addEventListener("click", function(e) {
+      var a = e.target.getAttribute("data-pld");
+      if (a === "ok") dlgOk();
+      else if (a === "ab") {
+        dlgZu();
+        if (S.draw) S.draw();
+      } else if (a === "weg" && UI.dlg) loeschen(UI.dlg.e);
+    });
+    d.addEventListener("keydown", function(e) {
+      if (e.key === "Enter" && e.target.tagName === "INPUT") {
+        e.preventDefault();
+        dlgOk();
+      }
+    });
+    binden();
+    laden();
+    leisteRender();
+    setInterval(function() {
+      if (projKey() !== geladenFuer) {
+        if (UI.modus) modus(UI.modus);
+        dlgZu();
+        laden();
+        leisteRender();
+        if (S.draw) S.draw();
+      }
+      k.hidden = !P.platzierenAn;
+    }, 800);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bau);
+  else bau();
+  setTimeout(bau, 500);
 })();
 </script>
 <script>
