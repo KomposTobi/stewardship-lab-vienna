@@ -19913,8 +19913,11 @@ var PlanCore = function() {
         t.artZugeordnet = true;
         nz++;
       }
-      if (!P.ARTEN_UNB_AN || P.artVonName(t.art)) return;
-      var g = P.artUnbekanntGenerisch(null, t.gruppe);
+      if (!P.ARTEN_UNB_AN) return;
+      var a = P.artVonName(t.art);
+      if (a && !a.unbekannt) return;
+      if (a && a.id === t.art) return;
+      var g = a || P.artUnbekanntGenerisch(null, t.gruppe);
       t.artOrig = t.art;
       t.art = g.id;
       t.artUnbekannt = true;
@@ -20771,7 +20774,7 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
 </style>
 <div id="planApp" aria-label="Plan-Modus">
   <div id="pTop">
-    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22 · Vektor + Raster">v4.22</span></h2>
+    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v4.22.1 · Vektor + Raster">v4.22.1</span></h2>
     <label>Projekt <select id="pScen"></select></label>
     <button id="pImport" title="GeoPackage, GeoJSON, Shapefile-ZIP, CSV-Punkte, GeoTIFF, ASC, QML">📥 Import</button>
     <input type="file" id="pFile" multiple style="display:none" accept=".gpkg,.geojson,.json,.zip,.csv,.txt,.tif,.tiff,.asc,.qml">
