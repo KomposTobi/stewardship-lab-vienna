@@ -1269,7 +1269,7 @@ var SIM_MODE = 'file';       // 'embedded' (gz+base64 in dieser Datei) oder 'fil
 var frame = $('simFrame'), simReadyFlag = false, simReadyResolve, simReady = new Promise(function (r) { simReadyResolve = r; });
 function simStatus(t) { $('simStatus').textContent = t; }
 function simApi() { try { var S = frame.contentWindow.SIMILA; return S && S.ladeStandort ? S : null; } catch (e) { return null; } }
-function markReady() { if (simReadyFlag) return; simReadyFlag = true; simStatus(T('simReady')); simSetLang(); registerBaked(); simReadyResolve(); }
+function markReady() { if (simReadyFlag) return; simReadyFlag = true; platzAltBereinigen(); simStatus(T('simReady')); simSetLang(); registerBaked(); simReadyResolve(); }
 window.addEventListener('message', function (e) { if (e.source === frame.contentWindow && e.data && e.data.typ === 'simila:bereit') markReady(); });
 setInterval(function () { if (simReadyFlag) return; var S = simApi(); if (S && S.bereit) markReady(); }, 300);
 function simSetLang() { if (!simReadyFlag) return; var S = simApi(); try { if (S && S.setzeSprache) S.setzeSprache(lang); } catch (e) { } }
@@ -1290,41 +1290,28 @@ function viaMessage(msg) {
     window.addEventListener('message', h); cw.postMessage(msg, '*');
   });
 }
-// Platzierte Elemente (SIMILA v5): SIMILA speichert sie je Projekt-ID; alle importierten Standorte heißen dort "leer"
-// und teilen sich deshalb einen Schlüssel. Die Seite hält die Elemente pro Standort getrennt.
-var PLATZ_SIMILA = 'sukz.platz.v5.leer', PLATZ_EIGEN = 'stewardshiplab.platz.', PLATZ_AKTUELL = 'stewardshiplab.platz.aktuell';
-function platzVor(neu) {
-  try {
-    var w = frame.contentWindow, ls = w.localStorage, P = w.PLAN, alt = ls.getItem(PLATZ_AKTUELL);
-    if (alt) { var liste = P && P.platzListe && P.proj && P.proj.id === 'leer' ? P.platzListe() : null, roh = liste ? JSON.stringify({ liste: liste, n: 0 }) : ls.getItem(PLATZ_SIMILA); if (roh) ls.setItem(PLATZ_EIGEN + alt, roh); }
-    var gesp = neu ? ls.getItem(PLATZ_EIGEN + neu) : null;
-    if (gesp) ls.setItem(PLATZ_SIMILA, gesp); else ls.removeItem(PLATZ_SIMILA);
-    if (neu) ls.setItem(PLATZ_AKTUELL, neu); else ls.removeItem(PLATZ_AKTUELL);
-    return gesp ? (JSON.parse(gesp).liste || []) : [];
-  } catch (e) { return null; }   // fremder Ursprung (pages per file://): SIMILA-Verhalten unverändert
-}
-function platzNach(liste) {
-  try { var P = frame.contentWindow.PLAN; if (liste && P && P.platzSetzen && P.proj && P.proj.id === 'leer') { P.platzSetzen(liste); if (P.draw) P.draw(); } } catch (e) { }
+// Einmalige Bereinigung: Schlüssel der v1.3-Übergangslösung (SIMILA v5.0.2 speichert Platzierungen selbst je Standort-Titel)
+function platzAltBereinigen() {
+  [window, frame.contentWindow].forEach(function (w) { try { var ls = w.localStorage; if (ls.getItem('stewardshiplab.bereinigt.v131')) return;
+    Object.keys(ls).forEach(function (k) { if (k.indexOf('stewardshiplab.platz.') === 0 || k === 'sukz.platz.v5.leer') ls.removeItem(k); }); ls.setItem('stewardshiplab.bereinigt.v131', '1'); } catch (e) { } });
 }
 async function loadIntoSimila(pl) {
   simStatus(T('simSending')); await simReady;
   var S = simApi(), cw = frame.contentWindow, r;
   try {
-    var pv = platzVor(pl.platzKey || pl.titel);
     if (S) r = await S.ladeStandort({ dateien: pl.dateien.map(function (d) { return { name: d.name, daten: toRealm(d.daten, cw) }; }), zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
     else r = await viaMessage({ typ: 'simila:laden', dateien: pl.dateien, zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
-    platzNach(pv); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
+    simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
   } catch (e) { simStatus(T('simErr') + e.message); window.StewardshipLab.lastError = e.message; throw e; }
 }
 async function loadExampleTH() {
   await simReady; var S = simApi(), r;
-  platzVor(null);
   try { if (S) r = await S.ladeBeispiel('tiroler_heim'); else r = await viaMessage({ typ: 'simila:beispiel', name: 'tiroler_heim', sprache: lang });
     simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   catch (e) { simStatus(T('simErr') + e.message); throw e; }
 }
 function b64ToBuf(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
-function bakedPayload(ex) { return { dateien: ex.dateien.map(function (d) { return { name: d.name, daten: d.b64 ? b64ToBuf(d.b64) : d.text }; }), zuordnung: MAPPING, titel: ex['titel_' + lang] || ex.titel_en, sprache: lang, platzKey: 'wien_' + ex.id }; }
+function bakedPayload(ex) { return { dateien: ex.dateien.map(function (d) { return { name: d.name, daten: d.b64 ? b64ToBuf(d.b64) : d.text }; }), zuordnung: MAPPING, titel: 'Stewardship Lab Vienna – ' + ex.lat.toFixed(4) + ' °N, ' + ex.lon.toFixed(4) + ' °E', sprache: lang }; }   // Titel = Standort-ID in SIMILA (Platzierungen je Standort), deshalb sprachunabhängig und gleich wie bei einem Kartenklick
 function registerBaked() { var S = simApi(); if (!S || !S.registriereBeispiel || !BAKED) return; var cw = frame.contentWindow;
   BAKED.forEach(function (ex) { var pl = bakedPayload(ex); try { S.registriereBeispiel('wien_' + ex.id, { dateien: pl.dateien.map(function (d) { return { name: d.name, daten: toRealm(d.daten, cw) }; }), zuordnung: JSON.stringify(MAPPING), titel: pl.titel }); } catch (e) { console.warn(e); } }); }
 function renderExamples() {
@@ -1342,7 +1329,7 @@ async function loadBaked(i) {
   state.result = { place: state.place, files: pl.dateien, flaechen: fl, daecher: da, trees: cat, ndsmTrees: nd, zmin: ex.meta.zmin, zmax: ex.meta.zmax, slope: ex.meta.slope, info: { warnings: [] }, payload: pl };
   state.steps = []; renderSteps(); renderResult(); window.StewardshipLab.result = state.result;
   var S = simApi();
-  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var pv = platzVor('wien_' + ex.id); var r = await S.ladeBeispiel('wien_' + ex.id); platzNach(pv); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
+  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var r = await S.ladeBeispiel('wien_' + ex.id); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   return loadIntoSimila(pl);
 }
 function showErr(t) { $('errText').textContent = t; $('errBox').style.display = 'block'; }

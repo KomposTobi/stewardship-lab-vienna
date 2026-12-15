@@ -20869,7 +20869,7 @@ table.pt{border-collapse:collapse;width:100%;font-size:11.5px}table.pt td,table.
 </style>
 <div id="planApp" aria-label="Plan-Modus">
   <div id="pTop">
-    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v5.0.1 · Vektor + Raster">v5.0.1</span></h2>
+    <h2 title="SIMILA – Sukzessionale, Iterative Modellierung integraler Landschaftsarchitektur (vormals Sukzessionsspiel)">🗺 SIMILA · Plan-Modus <span class="hint2" title="GIS-Hybrid v5.0.2 · Vektor + Raster">v5.0.2</span></h2>
     <label>Projekt <select id="pScen"></select></label>
     <button id="pImport" title="GeoPackage, GeoJSON, Shapefile-ZIP, CSV-Punkte, GeoTIFF, ASC, QML">📥 Import</button>
     <input type="file" id="pFile" multiple style="display:none" accept=".gpkg,.geojson,.json,.zip,.csv,.txt,.tif,.tiff,.asc,.qml">
@@ -24488,6 +24488,79 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     D._dynY = null;
     renderDyn();
   };
+  function gehoelzBeiKlick(R, w) {
+    var fi = Math.max(0, Math.min(S.frame - (R.f0 || 0), R.frames.length - 1)), K = R.frames[fi], tol = 6 / S.view.s * 1.6, best = -1, bd = 1e9;
+    if (!K || !K.trees) return -1;
+    R.trees.forEach(function(t, i) {
+      var d = K.trees[i * 2];
+      if (!(d > 0)) return;
+      var dist = Math.hypot(t.x - w[0], t.y - w[1]);
+      if (dist <= Math.max(d / 2, tol) && d < bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  function gehoelzDetails(t) {
+    var el = $("pp-obj"), h = '<h4 style="margin:2px 0">Gehölz · ' + S.esc(t.nr || t.id) + '</h4><table class="ztab"><tbody>';
+    [["Art", t.art], ["Herkunft", t.platziert ? "platziert (v5.0)" : t.layer || ""], ["Höhe heute", t.h != null ? (+t.h).toFixed(2) + " m" : ""], ["Krone Ø heute", t.d != null ? (+t.d).toFixed(2) + " m" : ""]].forEach(function(r) {
+      if (r[1]) h += "<tr><td>" + r[0] + "</td><td>" + S.esc(r[1]) + "</td></tr>";
+    });
+    el.innerHTML = h + "</tbody></table>";
+    S.showTab("obj");
+  }
+  function baumIndex(R, L, f) {
+    var ti = -1;
+    R.trees.forEach(function(t, i) {
+      if (t.layer === L.name && String(t.fid) === String(f.id)) ti = i;
+    });
+    return ti;
+  }
+  function baumLupe(R, ti) {
+    return { title: "Baum " + R.trees[ti].nr, baum: ti, ser: [{ v: R.frames.map(function(k) {
+      return k.trees[ti * 2] || NaN;
+    }), col: "#2e7d32", lbl: "Ø Krone", unit: "m", min: 0 }, { v: R.frames.map(function(k) {
+      return k.trees[ti * 2 + 1] || NaN;
+    }), col: "#7b4a17", lbl: "Höhe", unit: "m", min: 0 }] };
+  }
+  function zellDet() {
+    var el = $("pp-obj"), det = $("pZelleDet");
+    if (!det) {
+      det = document.createElement("details");
+      det.id = "pZelleDet";
+      det.innerHTML = '<summary style="cursor:pointer;font-weight:600;color:#2e4a2a;margin:6px 0">▦ Zelle unter dem Objekt – Zustand und Zeitreihe</summary>';
+      el.appendChild(det);
+      det.addEventListener("toggle", function() {
+        if (det.open && D.zelle != null) drawZelle();
+      });
+    }
+    return det;
+  }
+  function objBox(id) {
+    var el = $("pp-obj"), box = $(id);
+    if (!box) {
+      box = document.createElement("div");
+      box.id = id;
+      box.className = "dynbox";
+    }
+    if (D.objVorrang) {
+      if (id === "pZelleBox") {
+        var det = zellDet();
+        if (box.parentNode !== det) det.appendChild(box);
+      } else {
+        var d2 = $("pZelleDet");
+        if (d2 && d2.parentNode === el) {
+          if (box.nextSibling !== d2) el.insertBefore(box, d2);
+        } else if (box.parentNode !== el) el.appendChild(box);
+      }
+    } else {
+      var d3 = $("pZelleDet");
+      if (box.parentNode !== el || d3 && box.parentNode === d3) el.insertBefore(box, el.firstChild);
+      if (d3 && !d3.querySelector(".dynbox")) d3.remove();
+    }
+    return box;
+  }
   S.onPick = function(h, w) {
     if (D.setzeP2 && D.R && w) {
       var g0 = D.R.M.G, kc = P.cellAt(g0, w[0], w[1]);
@@ -24503,6 +24576,37 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
       run();
       return;
     }
+    D.objVorrang = false;
+    if (D.R && w && !S.lupe) {
+      var tiV = h && h.L && h.f ? baumIndex(D.R, h.L, h.f) : -1, istPunkt = !!(h && h.L && h.L.kind === "point");
+      if (tiV < 0 && !istPunkt) {
+        var gt = gehoelzBeiKlick(D.R, w);
+        if (gt >= 0) {
+          tiV = gt;
+          var tt = D.R.trees[gt], LB = tt.layer && S.layers.find(function(l) {
+            return l.name === tt.layer;
+          }), fB = LB && LB.features.find(function(f2) {
+            return String(f2.id) === String(tt.fid);
+          });
+          if (LB && fB) {
+            S.sel = { L: LB, f: fB };
+            S.showObject(LB, fB);
+          } else gehoelzDetails(tt);
+        }
+      }
+      if (tiV >= 0 || istPunkt) {
+        D.objVorrang = true;
+        var kzV = P.cellAt(D.R.M.G, w[0], w[1]);
+        D.zelle = kzV >= 0 && D.R.M.G.mask[kzV] ? kzV : null;
+        D.lupe = tiV >= 0 ? baumLupe(D.R, tiV) : null;
+        var lb0 = $("pLupeBox");
+        if (!D.lupe && lb0) lb0.remove();
+        if (D.lupe) drawLupe();
+        if (D.zelle != null) drawZelle();
+        S.showTab("obj");
+        return;
+      }
+    }
     if (D.R && w && !S.lupe) {
       var kz = P.cellAt(D.R.M.G, w[0], w[1]);
       if (kz >= 0 && D.R.M.G.mask[kz]) {
@@ -24515,17 +24619,11 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     if (!S.lupe || !D.R) return;
     var R = D.R, G = R.M.G, ser = [], title = "";
     if (h) {
-      var L = h.L, f = h.f, ti = -1;
-      R.trees.forEach(function(t, i) {
-        if (t.layer === L.name && String(t.fid) === String(f.id)) ti = i;
-      });
+      var L = h.L, f = h.f, ti = baumIndex(R, L, f);
       if (ti >= 0) {
-        title = "Baum " + R.trees[ti].nr;
-        ser = [{ v: R.frames.map(function(k2) {
-          return k2.trees[ti * 2] || NaN;
-        }), col: "#2e7d32", lbl: "Ø Krone", unit: "m", min: 0 }, { v: R.frames.map(function(k2) {
-          return k2.trees[ti * 2 + 1] || NaN;
-        }), col: "#7b4a17", lbl: "Höhe", unit: "m", min: 0 }];
+        var bl = baumLupe(R, ti);
+        title = bl.title;
+        ser = bl.ser;
       } else if (L.name === "W13_zisterne") {
         title = "Zisterne Z1";
         ser = [{ v: R.frames.map(function(k2) {
@@ -24602,13 +24700,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
   function drawZelle() {
     var R = D.R;
     if (!R || D.zelle == null) return;
-    var el = $("pp-obj"), box = $("pZelleBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "pZelleBox";
-      box.className = "dynbox";
-      el.insertBefore(box, el.firstChild);
-    }
+    var el = $("pp-obj"), box = objBox("pZelleBox");
     var G = R.M.G, k = D.zelle, fi = Math.max(0, Math.min(S.frame - (R.f0 || 0), R.frames.length - 1)), K = R.frames[fi], v = zellWerte(R, k, fi), xy = P.cellXY(G, k), kl = P.DYN_KL[v.cls] || {};
     var smax = P.param("wasser.smax"), fc = P.param("wasser.fc"), wp = P.param("wasser.wp"), rose = P.param("wind.rose"), nm = "nicht modelliert";
     var h = "<h4>▦ Zelle " + k + " · x " + xy[0].toFixed(2) + " / y " + xy[1].toFixed(2) + " · " + SEAS[K.s] + " Jahr " + K.y + ' <button id="zZu" title="Zellauswahl schließen">✕</button></h4><table class="ztab" id="pZelleTab"><tbody>';
@@ -24624,7 +24716,12 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     }).join(" "), "Gewicht", 0) + zeile("Dämpfung a_s je Sektor (Zelle)", nm, "", 0, "Schritt 3.7");
     h += '<tr><th colspan="4">Bilanzzähler der Zelle (diese Jahreszeit)</th></tr>' + zeile("Zufluss Σ Qin", v.Qsum, "mm", 2) + zeile("Oberflächenabfluss Σ", v.Wsum, "mm", 2) + zeile("Abfluss-Index (Raster)", v.runoff, "mm", 0) + zeile("Arbeitszeit", 0, "h", 1, "Pflege mit Arbeitszeit: Schritt 4, noch nicht modelliert");
     h += "</tbody></table>" + (R.zellZustand ? "" : '<div class="hint2">Zellzustand nicht aufgezeichnet (Lauf ohne zellZustand) – nur Rasterwerte.</div>');
+    if (D.objVorrang) h += '<h4 style="margin-top:6px">📈 Zeitreihe Zelle ' + k + '</h4><canvas class="chart" id="pZLupeChart"></canvas>';
     box.innerHTML = h;
+    if (D.objVorrang && $("pZLupeChart") && $("pZelleDet") && $("pZelleDet").open) {
+      var zs = zellSer(R, k), f0z = R.f0 || 0;
+      if (zs.length) chart($("pZLupeChart"), zs, { n: zs[0].v.length, perYear: 4, x0: f0z, cursor: Math.max(0, saisonF(S.frame) - f0z) });
+    }
     $("zZu").onclick = function() {
       D.zelle = null;
       box.remove();
@@ -24640,10 +24737,15 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
   function zellLupe(k) {
     var R = D.R;
     if (!R || k == null) return;
+    var ser = zellSer(R, k);
+    D.lupe = { title: "Zelle " + k, ser, zelle: k };
+    drawLupe();
+  }
+  function zellSer(R, k) {
     var fr = R.frames.map(function(x, fi) {
       return zellWerte(R, k, fi);
     });
-    var ser = [
+    return [
       { v: fr.map(function(w) {
         return w.S;
       }), col: "#2f78c4", lbl: "Bodenwasser S", unit: "mm", min: 0 },
@@ -24659,8 +24761,6 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     ].filter(function(s) {
       return s.v.some(isFinite);
     });
-    D.lupe = { title: "Zelle " + k, ser, zelle: k };
-    drawLupe();
   }
   S.zellLupe = zellLupe;
   S.zelleWaehlen = function(k) {
@@ -24799,13 +24899,7 @@ canvas.chart{width:100%;height:140px;display:block;background:#fff;border:1px so
     ];
   }
   function drawLupe() {
-    var el = $("pp-obj"), box = $("pLupeBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "pLupeBox";
-      box.className = "dynbox";
-      el.insertBefore(box, el.firstChild);
-    }
+    var el = $("pp-obj"), box = objBox("pLupeBox");
     var f0 = D.R ? D.R.f0 || 0 : 0, K = Math.max(0, saisonF(S.frame) - f0), l = D.lupe;
     box.innerHTML = "<h4>" + (l.zelle != null ? "📈 Zeitreihe " : "🔍 Lupe: ") + S.esc(l.title) + " – " + (D.R ? jahreText(D.R) : "") + '</h4><canvas class="chart" id="pLupeChart"></canvas><div class="hint2">' + l.ser.map(function(s) {
       var v = s.v[Math.min(K, s.v.length - 1)];
@@ -29410,27 +29504,50 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
     return (EN() ? NAMEN_EN : NAMEN_DE)[k];
   } }), ICON = { baum: "🌳", beet: "🟫", hecke: "🌿", bank: "🪑" };
   S.platz = S.platz || { liste: [], n: 0 };
-  function projKey() {
+  var MEM = {};
+  function projId() {
     var p = S.proj || {};
-    return "sukz.platz.v5." + (p.id || p.name || p.titel || ($("pScen") || {}).value || "projekt");
+    return p.platzId || p.id || p.name || p.titel || ($("pScen") || {}).value || "projekt";
+  }
+  function projKey() {
+    return "sukz.platz.v5." + projId();
+  }
+  var NUR_MEM = {};
+  function lsGet(k) {
+    if (!NUR_MEM[k]) {
+      try {
+        return localStorage.getItem(k);
+      } catch (e) {
+      }
+    }
+    return k in MEM ? MEM[k] : null;
+  }
+  function lsSet(k, v) {
+    MEM[k] = v;
+    try {
+      localStorage.setItem(k, v);
+      delete NUR_MEM[k];
+    } catch (e) {
+      NUR_MEM[k] = true;
+    }
   }
   var geladenFuer = null;
   function laden() {
     var k = projKey();
     geladenFuer = k;
+    S.platz = { liste: [], n: 0 };
     try {
-      var t = localStorage.getItem(k);
-      S.platz = t ? JSON.parse(t) : { liste: [], n: 0 };
+      var t = lsGet(k);
+      if (t) S.platz = JSON.parse(t);
     } catch (e) {
       S.platz = { liste: [], n: 0 };
     }
-    if (!S.platz.liste) S.platz = { liste: [], n: 0 };
+    if (!S.platz || !Array.isArray(S.platz.liste)) S.platz = { liste: [], n: 0 };
   }
   function sichern() {
-    try {
-      localStorage.setItem(projKey(), JSON.stringify(S.platz));
-    } catch (e) {
-    }
+    var k = projKey();
+    geladenFuer = k;
+    lsSet(k, JSON.stringify(S.platz));
   }
   function geaendert(txt) {
     sichern();
@@ -29441,11 +29558,33 @@ if (typeof PlanCore !== "undefined") PlanCore.SPIEL_SZENARIEN = { "S1_vakuum": {
   S.platzListe = function() {
     return S.platz && S.platz.liste || [];
   };
+  S.platzProjekt = function(id, liste) {
+    if (S.proj && id) S.proj.platzId = String(id);
+    if (UI.modus) modus(UI.modus);
+    dlgZu();
+    laden();
+    if (Array.isArray(liste)) S.platzSetzen(liste);
+    else {
+      leisteRender();
+      if (S.draw) S.draw();
+    }
+    return projKey();
+  };
+  S.platzSchluessel = function() {
+    return projKey();
+  };
   S.platzSetzen = function(liste) {
-    S.platz = { liste: JSON.parse(JSON.stringify(liste || [])), n: 0 };
-    S.platz.liste.forEach(function(e) {
+    var L = JSON.parse(JSON.stringify(liste || [])).filter(function(e) {
+      return e && (P.PLATZ_TYPEN || ["baum", "beet", "hecke", "bank"]).indexOf(e.typ) >= 0;
+    });
+    S.platz = { liste: L, n: 0 };
+    L.forEach(function(e) {
       var m = /(\d+)$/.exec(e.id || "");
       if (m) S.platz.n = Math.max(S.platz.n, +m[1]);
+    });
+    L.forEach(function(e) {
+      if (!e.id) e.id = "p" + ++S.platz.n;
+      else e.id = String(e.id);
     });
     geaendert();
   };
@@ -30163,6 +30302,26 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
       throw e;
     });
   }
+  function platzSlug(t) {
+    return String(t).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  }
+  function platzIdFuer(o) {
+    var sl = o.titel ? platzSlug(o.titel) : "";
+    if (sl) return "ort-" + sl;
+    var h = 2166136261, mix = function(b) {
+      h ^= b;
+      h = Math.imul(h, 16777619) >>> 0;
+    };
+    (o.dateien || []).forEach(function(d) {
+      var n = String(d.name || ""), i;
+      for (i = 0; i < n.length; i++) mix(n.charCodeAt(i) & 255);
+      mix(0);
+      var u = alsBytes(d.daten);
+      if (u) for (i = 0; i < u.length; i++) mix(u[i]);
+      mix(255);
+    });
+    return "ort-h" + ("0000000" + h.toString(16)).slice(-8);
+  }
   function ladeIntern(o) {
     o = o || {};
     if (o.sprache) {
@@ -30188,6 +30347,9 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
       if (!$("planApp").classList.contains("on")) S.open("leer");
       S.loadScenario("leer");
       S.proj.name = o.titel || "Standort";
+      var pid = platzIdFuer(o);
+      S.proj.platzId = pid;
+      if (S.platzProjekt) S.platzProjekt(pid);
       S.noMapDialog = true;
       var files = o.dateien.map(function(d) {
         return dateiObjekt(d.name, d.daten);
@@ -30241,6 +30403,8 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
       S.openMapping(imp, null, mp);
       S.applyMapping();
       if (S.lastMapping && S.lastMapping.fehler && S.lastMapping.fehler.length) warn.push(S.lastMapping.fehler.join("; "));
+      if (S.proj) S.proj.platzId = platzIdFuer(o);
+      if (S.platzProjekt) S.platzProjekt(S.proj.platzId, Array.isArray(o.platzierung) ? o.platzierung : void 0);
       S.noMapDialog = false;
       hinweisAn(true);
       KTX.aktiv = true;
@@ -30253,8 +30417,8 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
         if (warn.indexOf(x) < 0) warn.push(x);
       });
       BUSY = false;
-      var r = { ok: true, zellen, gitter_m: dxGitter, warnungen: warn, titel: S.proj.name };
-      senden("simila:geladen", { zellen, gitter_m: dxGitter, warnungen: warn, titel: r.titel });
+      var r = { ok: true, zellen, gitter_m: dxGitter, warnungen: warn, titel: S.proj.name, projekt: S.proj.platzId, platziert: S.platzListe ? S.platzListe().length : 0 };
+      senden("simila:geladen", { zellen, gitter_m: dxGitter, warnungen: warn, titel: r.titel, projekt: r.projekt, platziert: r.platziert });
       return r;
     }).catch(function(e) {
       S.noMapDialog = false;
@@ -30511,7 +30675,7 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
       kartenKontext(name !== "tiroler_heim");
     }
     var t = T(), id = BEISPIELE[name];
-    if (EIGENE[name]) return ladeStandort({ dateien: EIGENE[name].dateien, zuordnung: EIGENE[name].zuordnung, titel: EIGENE[name].titel || name, sprache: o.sprache });
+    if (EIGENE[name]) return ladeStandort({ dateien: EIGENE[name].dateien, zuordnung: EIGENE[name].zuordnung, titel: EIGENE[name].titel || name, sprache: o.sprache, platzierung: EIGENE[name].platzierung });
     if (!id) return Promise.reject(new Error(t.unbekanntBeispiel + name));
     if (BUSY) return Promise.reject(new Error(t.beschaeftigt));
     BUSY = true;
@@ -30524,6 +30688,7 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
       else if (S.onLoad) S.onLoad(S.proj);
       hinweisAn(false);
       if (S.zukunftStart) S.zukunftStart();
+      if (S.platzProjekt) S.platzProjekt(null);
       BUSY = false;
       var r = { ok: true, zellen: null, warnungen: [], titel: S.proj && S.proj.name || id };
       senden("simila:geladen", { zellen: null, warnungen: [], titel: r.titel, beispiel: name });
@@ -30539,7 +30704,7 @@ window.SIMILA_BEISPIELE = ["tiroler_heim", "hof30"];
     if (ev.source !== window.parent && ev.source !== window) return;
     var ok = API.erlaubteOrigins;
     if (ok && ev.origin !== "null" && ok.indexOf(ev.origin) < 0) return;
-    if (d.typ === "simila:laden") ladeStandort({ dateien: d.dateien, zuordnung: d.zuordnung, titel: d.titel, sprache: d.sprache }).catch(function() {
+    if (d.typ === "simila:laden") ladeStandort({ dateien: d.dateien, zuordnung: d.zuordnung, titel: d.titel, sprache: d.sprache, platzierung: d.platzierung }).catch(function() {
     });
     else if (d.typ === "simila:beispiel") ladeBeispiel(d.name, { sprache: d.sprache }).catch(function() {
     });
