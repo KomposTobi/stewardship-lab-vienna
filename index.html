@@ -694,6 +694,22 @@ a{color:var(--g)}
 #simWrap{max-width:1280px;margin:0 auto;padding:0 14px 14px}
 #simFrame{width:100%;height:86vh;min-height:560px;border:1px solid var(--line);border-radius:10px;background:#fff}
 #simStatus{font-size:13.5px;margin:4px 0 8px}
+#labWrap{max-width:1280px;margin:0 auto;padding:0 14px 6px}.labh{font-size:16px;margin:8px 0 2px}
+.labgrid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1fr);gap:14px;margin-top:8px}.labgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.labgrid,.labgrid2{grid-template-columns:1fr}}
+.mapbox{position:relative;max-width:520px}#labSvg{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:#f3f3ee;touch-action:none;display:block}
+#labSvg .el{cursor:grab}#labSvg .el:focus{outline:none}#labSvg .el:focus>*:first-child,#labSvg .el.sel>*:first-child{stroke:#c0392b;stroke-width:.7}
+.labtime{position:absolute;left:8px;top:8px;background:#fffd;border-radius:6px;padding:2px 8px;font-size:13px}.labtime:empty{display:none}
+.drop{stroke:#9cc8ff;stroke-width:.35;animation:fall 0.8s linear infinite}@keyframes fall{from{transform:translateY(0)}to{transform:translateY(110px)}}
+.squirrel.hop{animation:hop 1.6s ease-in-out infinite}@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@media (prefers-reduced-motion: reduce){.drop,.squirrel.hop{animation:none}}
+.sq{background:#fff7ec;border-color:#f0d58a}.sqrow{display:flex;gap:10px;align-items:flex-start}.sqi{font-size:40px;line-height:1}.sq p{margin:4px 0 8px}
+button.small{padding:6px 12px;font-size:14px}.linkbtn{background:none;border:0;color:var(--g);text-decoration:underline;cursor:pointer;font-size:13px}
+.tabs{display:flex;gap:4px;margin-bottom:6px}.tab{border:1px solid var(--line);background:#fff;border-radius:8px 8px 0 0;padding:4px 14px;cursor:pointer}.tab.on.t_blau{background:#4f8fd6;color:#fff}.tab.on.t_gruen{background:#3d6b35;color:#fff}.tab.on.t_braun{background:#8a5a2b;color:#fff}
+table.els td{vertical-align:top}table.els tr.sel{background:#fff4f2}table.els input[type=number]{width:5.2em}table.els label{font-size:12.5px;white-space:nowrap}
+.rainset{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;font-size:13.5px}.bal{margin-top:10px}.balhead{font-size:16px;margin:4px 0}.bal h3{font-size:14px;margin:10px 0 4px}
+table.baltab tr.sum td{font-weight:600;border-top:2px solid var(--line)}.walq{background:#f4f8f1;border-left:4px solid var(--g);padding:6px 10px}
+.filebtn{display:inline-block}.filebtn input{position:absolute;width:1px;height:1px;opacity:0}.filebtn:focus-within{outline:2px solid var(--g)}
 @media(max-width:860px){#map{height:360px}#simFrame{height:80vh;min-height:480px}}
 </style>
 </head>
@@ -989,7 +1005,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(function (el) { var v = T(el.dataset.i); if (typeof v === 'string') el.textContent = v; });
   document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === lang); });
-  if (state.place) showPlace(); renderSteps(); if (state.result) renderResult(); renderNotice(); renderExamples(); simSetLang();
+  if (state.place) showPlace(); renderSteps(); if (state.result) renderResult(); renderNotice(); renderExamples(); simSetLang(); if (window.LAB) LAB.refresh();
 }
 document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { lang = b.dataset.lang; applyLang(); }; });
 
@@ -1009,7 +1025,7 @@ function selectPlace(lat, lon) {
   var xy = to31256.forward([lon, lat]);
   var x0 = Math.round(xy[0]) - BOX_M / 2, y0 = Math.round(xy[1]) - BOX_M / 2;
   state.place = { lat: lat, lon: lon, x0: x0, y0: y0, w: BOX_M };
-  state.result = null; state.steps = []; $('resCard').style.display = 'none'; renderSteps();
+  state.result = null; state.steps = []; $('resCard').style.display = 'none'; renderSteps(); if (window.LAB) LAB.hide();
   var ring = [[x0, y0], [x0 + BOX_M, y0], [x0 + BOX_M, y0 + BOX_M], [x0, y0 + BOX_M]].map(function (p) { var q = to4326.forward(p); return [q[1], q[0]]; });
   if (boxLayer) map.removeLayer(boxLayer);
   boxLayer = L.polygon(ring, { color: '#c0392b', weight: 2, fill: false }).addTo(map);
@@ -1260,6 +1276,7 @@ function renderResult() {
   var d = ''; R.files.forEach(function (f, i) { d += '<button class="sec" data-f="' + i + '">⬇ ' + f.name + '</button>'; }); d += '<button class="sec" data-f="map">⬇ mapping_fmzk.json</button>'; $('downloads').innerHTML = d;
   $('downloads').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var f = b.dataset.f; if (f === 'map') dl('mapping_fmzk.json', JSON.stringify(MAPPING, null, 1), 'application/json'); else dl(R.files[+f].name, R.files[+f].daten, /tif$/.test(R.files[+f].name) ? 'image/tiff' : 'application/geo+json'); }; });
   $('startMsg').textContent = '';
+  if (window.LAB) LAB.onResult();
 }
 function dl(name, data, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
 
@@ -1305,6 +1322,7 @@ async function loadIntoSimila(pl) {
   } catch (e) { simStatus(T('simErr') + e.message); window.StewardshipLab.lastError = e.message; throw e; }
 }
 async function loadExampleTH() {
+  if (window.LAB) LAB.th();
   await simReady; var S = simApi(), r;
   try { if (S) r = await S.ladeBeispiel('tiroler_heim'); else r = await viaMessage({ typ: 'simila:beispiel', name: 'tiroler_heim', sprache: lang });
     simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
@@ -1337,10 +1355,409 @@ function hideErr() { $('errBox').style.display = 'none'; }
 $('retry').onclick = function () { hideErr(); run(); };
 $('exTH').onclick = function () { loadExampleTH(); };
 $('start').onclick = function () { if (state.result) loadIntoSimila(state.result.payload); }; $('go').onclick = run;
-window.StewardshipLab = { version: '0.2', run: function (lat, lon) { selectPlace(lat, lon); return run(); }, result: null, loadIntoSimila: loadIntoSimila, loadExampleTH: loadExampleTH, loadBaked: loadBaked,
+window.StewardshipLab = { version: '1.4', run: function (lat, lon) { selectPlace(lat, lon); return run(); }, result: null, loadIntoSimila: loadIntoSimila, loadExampleTH: loadExampleTH, loadBaked: loadBaked,
   ready: function () { return simReady; }, files: function () { return state.result ? state.result.files.map(function (f) { return new File([f.daten], f.name); }) : []; }, mapping: MAPPING };
 initSimila();
 applyLang();
+</script>
+<script>
+/* ===== Stewardship Lab Vienna v1.4 – Seiten-Ebene (L-002): Eichhörnchen, Regenbilanz, Teich/Mulde/Tank, Walnuss, Teilen als Datei =====
+   Läuft nur auf der Seite; der SIMILA-Kern wird nicht verändert. Alle Annahmen sind mit [A] gekennzeichnet. */
+(function () {
+'use strict';
+var RAIN_SRC = { url: 'https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=rr,rr_flag&station_ids=105&start=1991-01-01T00:00&end=2020-12-31T00:00&output_format=csv',
+  presets: [{ id: 'med', mm: 4.0 }, { id: 'p90', mm: 15.3 }, { id: 'amax', mm: 48.2 }], dflt: 'p90' };
+var NOE = 'https://www.noe.gv.at/noe/Wasser/Naturnahe_Oberflaechenentwaesserung_-_Leitfaden_fuer_die_Pla.pdf';
+/* ψ je GRF-Code: e = Einzelwert aus SIMILA (GRFWien_Architektur 11/2024, MA 22), lo/hi = Spanne (NÖ-Leitfaden 2010, Tab. 1, S. 14, bzw. [A]) */
+var PSI = {
+  D_HART: { g: 'D', e: 1, lo: 1, hi: 1, s: 'noe_roof' }, D_KIES: { g: 'D', e: 0.8, lo: 0.6, hi: 0.8, s: 'noe_kies' },
+  D_SUPINT_RASEN: { g: 'D', e: 0.1, lo: 0.1, hi: 0.7, s: 'noe_green' }, D_SUPINT_STAUDEN: { g: 'D', e: 0.1, lo: 0.1, hi: 0.7, s: 'noe_green' }, D_INT_RASEN: { g: 'D', e: 0.2, lo: 0.2, hi: 0.7, s: 'noe_green' },
+  D_INT_STAUDEN: { g: 'D', e: 0.2, lo: 0.2, hi: 0.7, s: 'noe_green' }, D_REDINT: { g: 'D', e: 0.3, lo: 0.3, hi: 0.7, s: 'noe_green' }, D_EXT: { g: 'D', e: 0.4, lo: 0.4, hi: 0.7, s: 'noe_green' }, D_REDEXT: { g: 'D', e: 0.5, lo: 0.4, hi: 0.7, s: 'noe_green' },
+  U_ERS_VERS: { g: 'W', e: 0.9, lo: 0.8, hi: 1.0, s: 'noe_vers' }, UB_ERS_VERS: { g: 'W', e: 1, lo: 0.8, hi: 1.0, s: 'noe_vers' },
+  U_ERS_TEILV: { g: 'W', e: 0.5, lo: 0.3, hi: 0.5, s: 'noe_teil' }, U_ERS_DURCHL: { g: 'W', e: 0.2, lo: 0.2, hi: 0.3, s: 'noe_durchl' },
+  U_VEG_RASEN: { g: 'G', e: 0.1, lo: 0.1, hi: 0.5, s: 'noe_rasen' }, U_VEG_STRAUCH: { g: 'G', e: 0.1, lo: 0.1, hi: 0.5, s: 'noe_rasen' },
+  U_BLAU_TEICH: { g: 'Wa', e: 0, lo: 0, hi: 0, s: 'simila' }, U_BLAU_BECKEN: { g: 'Wa', e: 0.9, lo: 0.8, hi: 1.0, s: 'noe_vers' }
+};
+var PSI_NONE = { g: 'O', e: null, lo: 0.1, hi: 0.9, s: 'none' };
+var GROUPS = ['D', 'W', 'G', 'O', 'Wa'];
+var DEF = { tank: { vol: 1000 }, teich: { w: 4, h: 3, tiefe: 0.5 }, mulde: { w: 6, h: 1.5, tiefe: 0.3 } };   // alle [A]
+var L18 = {
+ en: {
+  lab_h: 'Lab: squirrel, rain, blue-green-brown elements, walnut, sharing', lab_only: 'Everything in this Lab part works only on this page (simplified, illustrative [A]); it does not change the SIMILA run below.',
+  lab_th: 'The Lab part (squirrel, rain balance, pond/swale/tank, walnut) needs the land-cover areas of a Vienna site. For the SIMILA example Tiroler Studentenheim they exist only inside SIMILA, so the Lab is not available for it. Inside SIMILA, the panel “Starkregen (Diagnose)” shows a different, model-based rain view.',
+  sq_name: 'Squirrel', sq_skip: 'Skip the guide', sq_restart: 'Restart the guide',
+  sq0: 'Hello, I am the squirrel of this place. Would you put out a bowl of nuts for me?', sq0_yes: 'Yes, put out a bowl', sq0_no: 'No, thanks',
+  sq1: 'Thank you! You can drag the bowl, or select it and move it with the arrow keys (or type its position in the list). Tonight it is going to rain – where does the water go?', sq1_next: 'Next: night and rain',
+  sq2: 'Press “Fast-forward until tomorrow” below to let it rain on this place.',
+  sq3: 'Good morning! The balance below shows where last night’s rain went. Try the blue tab of the BGI menu: put a tank, a pond or a swale next to a roof and fast-forward again.', sq3_next: 'Next: the walnut',
+  sq4: 'By the way, I buried a walnut here once. Mark it with protection and a sign – and see which question that raises for grounds care and property management.', sq4_next: 'Mark the walnut',
+  sq5: 'Finally, you can save your design as a file and share it. Opening the file brings it back.', sq5_done: 'Done',
+  sq_off: 'Guide skipped. All tools stay available below.',
+  bgi_h: 'BGI menu: blue-green-brown elements', tab_blau: 'blue', tab_gruen: 'green', tab_braun: 'brown',
+  t_teich: 'Pond', t_mulde: 'Swale', t_tank: 'Tank', t_bowl: 'Bowl of nuts', t_walnut: 'Walnut',
+  add: 'Place', del: 'Delete', none_yet: 'No elements placed yet.',
+  gruen_note: 'Trees, beds, hedges and benches are placed in SIMILA below (✚ on the SIMILA map); they count in the SIMILA run, not in this page balance.',
+  braun_note: 'Brown: soil and nuts. The squirrel’s bowl is a playful marker without effect [A].',
+  map_hint: 'Drag elements with the mouse or finger, or select one and use the arrow keys (Shift = 5 m). Delete key removes it.',
+  f_x: 'x (m from west)', f_y: 'y (m from south)', f_w: 'width m', f_h: 'length m', f_d: 'depth m', f_vol: 'volume l', f_roof: 'connected roof m²', f_area: 'area', f_cap: 'capacity',
+  rain_h: 'Night and rain: fast-forward until tomorrow', rain_depth: 'Rain depth', rain_custom: 'other value (mm)',
+  p_med: 'ordinary rain day (median)', p_p90: 'heavy rain day (90 % value)', p_amax: 'largest daily rain of an average year',
+  ff: '⏩ Fast-forward until tomorrow', night: 'Night – it is raining …', morning: 'Next morning',
+  bal_head: function (a) { return 'Runoff approx. <b>' + a.q + ' L</b> (range <b>' + a.lo + '–' + a.hi + ' L</b>) · rain in total ' + a.r + ' L (' + a.h + ' mm on ' + a.a + ' m²)'; },
+  g_D: 'Roofs', g_W: 'Paths / sealed', g_G: 'Green', g_O: 'No data', g_Wa: 'Water',
+  th_grp: 'Group', th_area: 'Area m²', th_rain: 'Rain L', th_q: 'Runoff L: single value (range)', th_to: 'Goes to [A]',
+  to_D: 'sewer (as in the mapping) [A]', to_W: 'sewer or onto the ground – shown as a range [A]', to_G: 'onto the ground, counts as infiltration [A]', to_O: 'unknown (own range)', to_Wa: 'stays on the water / in the basin [A]',
+  dest_h: 'Where the rain ends up (single values; paths as a range)', d_kanal: 'to the sewer', d_gel: 'runoff onto the ground (counts as infiltration)', d_bleibt: 'infiltrates / stays on the surface', d_stor: 'stored in pond / swale / tank', d_wasser: 'on water / in basins', d_ohne: 'no data (destination unknown)', d_sum: 'Sum = rain in total',
+  d_all: function (a) { return 'Sewer, full range (ψ range, paths, no-data areas at the unfavourable edge): ' + a.lo + '–' + a.hi + ' L.'; },
+  closed: 'balance closed', open_: 'balance NOT closed',
+  method: function (a) { return '<b>Method:</b> runoff Q = Σ area × ψ × rain depth (1 mm on 1 m² = 1 L); rest stays on the surface (no evaporation during the event). Areas: Stadt Wien land-cover map (FMZK), unrounded, not surveyed. <b>Rain depth ' + a.h + ' mm</b> – ' + a.src + ' <b>Simplified, illustrative [A].</b>'; },
+  src_rain: function (p) { return 'source: GeoSphere Austria Data Hub, dataset klima-v2-1d, daily precipitation (rr) of station Wien Hohe Warte 1991–2020 (CC BY 4.0), own evaluation of rain days ≥ 1 mm: median ' + p.med + ' mm, 90 % value ' + p.p90 + ' mm, largest daily rain of a year on average ' + p.amax + ' mm (21.8–84.9 mm). <a href="' + RAIN_SRC.url + '" target="_blank" rel="noopener">data</a>.'; },
+  src_custom: 'own value entered here (no source).',
+  psi_h: 'Runoff coefficients ψ used', psi_code: 'Class', psi_e: 'ψ single value (SIMILA)', psi_r: 'ψ range', psi_s: 'Source of the range',
+  s_noe_roof: 'NÖ guideline 2010, tab. 1: hard roofs 1.0', s_noe_kies: 'NÖ tab. 1 “gravel paths” 0.6–0.8 (assignment [A])', s_noe_green: 'NÖ tab. 1 “green roofs” 0.4–0.7', s_noe_vers: 'NÖ tab. 1 “paved yards and paths” 0.8–1.0',
+  s_noe_teil: 'NÖ tab. 1 “grass pavers” 0.3–0.5 (assignment [E])', s_noe_durchl: 'NÖ tab. 1 “gravel turf” 0.2–0.3 (assignment [E])', s_noe_rasen: 'NÖ tab. 1 “lawn” 0.1–0.5', s_simila: 'SIMILA (water surface, ψ 0)', s_none: 'assumption [A]; no value in SIMILA',
+  psi_note: 'Single values: SIMILA, “GRFWien_Architektur 11/2024 (MA 22)”. Ranges: Amt der NÖ Landesregierung (2010), Naturnahe Oberflächenentwässerung für Siedlungsgebiete, tab. 1, p. 14 (<a href="' + NOE + '" target="_blank" rel="noopener">PDF</a>). The range shows the uncertainty of ψ; the uncertainty of the areas (city map, not surveyed) is separate and not included.',
+  unc: 'Two kinds of uncertainty: input data (land-cover classes from the city map, 100 × 100 m box, no drainage plan known) and method (one event, fixed ψ, no evaporation, no soil storage). Where paths drain (sewer or ground) is not known here, so it is shown as a range [A].',
+  diag: 'SIMILA’s “Starkregen (Diagnose)” answers a different question (design storm T = 5 years) and can show other litre values.',
+  story: 'Numbers from the vision story are illustrative and are not used here.',
+  stor_h: 'Pond, swale and tank in the balance [A]', stor_rules: 'Rules [A]: start empty; take roof water up to their volume; roofs are shared equally among tanks and ponds (editable per element); overflow of tanks/ponds goes to a swale if there is one, otherwise to the sewer; the swale counts as storage during the event (no infiltration during the event); rain falling on the element itself and its footprint are ignored. Tank 1,000 L = common rain barrel [A]; pond depth 0.5 m [A]; swale depth 0.3 m (upper bound “approx. 30 cm”, NÖ guideline p. 33).',
+  stor_only: 'Works only in the balance on this page, not in the SIMILA run.',
+  st_row: function (a) { return a.name + ': capacity ' + a.v + ' L, inflow ' + a.i + ' L, stored ' + a.s + ' L, overflow ' + a.o + ' L → ' + a.to; }, to_mulde: 'swale', to_kanal: 'sewer',
+  roof_over: 'Connected roof areas add up to more than the roofs of this place; they were scaled down.',
+  wal_h: 'Walnut moment', wal_place: 'Mark the walnut', wal_prot: 'protection (trunk guard)', wal_sign: 'sign', wal_none: 'No walnut marked yet. Click “Mark the walnut”; it snaps to a walnut tree (Juglans) from the tree register within 5 m, if there is one.',
+  wal_tree: function (a) { return 'Marked tree: ' + a; }, wal_free: 'Marked spot (no register tree here; e.g. a young walnut the squirrel buried).',
+  wal_q: 'Question to grounds care and property management: “May we protect this walnut with a trunk guard and mark it with a sign, so that it is left standing during mowing and care? Who decides on this, and what would you need from us?”',
+  wal_noyield: 'No yield figure: yields are not documented for this place.',
+  share_h: 'Share as a file', save: '💾 Save state as file', open: '📂 Open state file',
+  share_note: 'The file contains: the place (coordinates of the 100 × 100 m box), the elements placed on this page (bowl, pond, swale, tank, walnut), rain depth and language. It contains no names. SIMILA’s own game state (and trees, beds, hedges, benches placed in SIMILA) is not included – SIMILA has its own “Spielstand exportieren”.',
+  opened: function (a) { return 'State file opened: ' + a + ' elements restored.'; }, open_err: 'This file could not be opened: ',
+  reopen_wait: 'Loading the place from the file …'
+ },
+ de: {
+  lab_h: 'Lab: Eichhörnchen, Regen, blau-grün-braune Elemente, Walnuss, Teilen', lab_only: 'Alles in diesem Lab-Teil wirkt nur auf dieser Seite (vereinfacht, illustrativ [A]); der SIMILA-Lauf unten ändert sich dadurch nicht.',
+  lab_th: 'Der Lab-Teil (Eichhörnchen, Regenbilanz, Teich/Mulde/Tank, Walnuss) braucht die Flächen eines Wiener Orts. Beim SIMILA-Beispiel Tiroler Studentenheim liegen sie nur in SIMILA, deshalb gibt es den Lab-Teil dafür nicht. In SIMILA zeigt das Feld „Starkregen (Diagnose)“ eine andere, modellbasierte Sicht auf den Regen.',
+  sq_name: 'Eichhörnchen', sq_skip: 'Führung überspringen', sq_restart: 'Führung neu starten',
+  sq0: 'Hallo, ich bin das Eichhörnchen dieses Orts. Stellen Sie mir eine Schüssel Nüsse hin?', sq0_yes: 'Ja, Schüssel hinstellen', sq0_no: 'Nein, danke',
+  sq1: 'Danke! Sie können die Schüssel ziehen oder sie auswählen und mit den Pfeiltasten verschieben (oder die Lage in der Liste eintippen). Heute Nacht soll es regnen – wohin geht das Wasser?', sq1_next: 'Weiter: Nacht und Regen',
+  sq2: 'Drücken Sie unten „Vorspulen bis morgen“, dann regnet es auf diesen Ort.',
+  sq3: 'Guten Morgen! Die Bilanz unten zeigt, wohin der Regen der Nacht gegangen ist. Probieren Sie den blauen Reiter im BGI-Menü: Setzen Sie einen Tank, einen Teich oder eine Mulde neben ein Dach und spulen Sie noch einmal vor.', sq3_next: 'Weiter: die Walnuss',
+  sq4: 'Übrigens habe ich hier einmal eine Walnuss vergraben. Markieren Sie sie mit Schutz und Schild – und sehen Sie, welche Frage das an Grünraumpflege und Hausverwaltung aufwirft.', sq4_next: 'Walnuss markieren',
+  sq5: 'Zum Schluss können Sie Ihren Entwurf als Datei speichern und teilen. Wer die Datei öffnet, sieht ihn wieder.', sq5_done: 'Fertig',
+  sq_off: 'Führung übersprungen. Alle Werkzeuge bleiben unten verfügbar.',
+  bgi_h: 'BGI-Menü: blau-grün-braune Elemente', tab_blau: 'blau', tab_gruen: 'grün', tab_braun: 'braun',
+  t_teich: 'Teich', t_mulde: 'Mulde', t_tank: 'Tank', t_bowl: 'Schüssel Nüsse', t_walnut: 'Walnuss',
+  add: 'Setzen', del: 'Löschen', none_yet: 'Noch keine Elemente gesetzt.',
+  gruen_note: 'Bäume, Beete, Hecken und Bänke setzen Sie unten in SIMILA (✚ an der SIMILA-Karte); sie wirken im SIMILA-Lauf, nicht in dieser Seiten-Bilanz.',
+  braun_note: 'Braun: Boden und Nüsse. Die Schüssel des Eichhörnchens ist eine verspielte Markierung ohne Wirkung [A].',
+  map_hint: 'Elemente mit Maus oder Finger ziehen, oder eines auswählen und mit den Pfeiltasten verschieben (Umschalt = 5 m). Entf löscht es.',
+  f_x: 'x (m von Westen)', f_y: 'y (m von Süden)', f_w: 'Breite m', f_h: 'Länge m', f_d: 'Tiefe m', f_vol: 'Volumen l', f_roof: 'angeschl. Dachfläche m²', f_area: 'Fläche', f_cap: 'Fassungsvermögen',
+  rain_h: 'Nacht und Regen: Vorspulen bis morgen', rain_depth: 'Regenhöhe', rain_custom: 'anderer Wert (mm)',
+  p_med: 'gewöhnlicher Regentag (Median)', p_p90: 'kräftiger Regentag (90-%-Wert)', p_amax: 'größter Tagesregen eines durchschnittlichen Jahres',
+  ff: '⏩ Vorspulen bis morgen', night: 'Nacht – es regnet …', morning: 'Am nächsten Morgen',
+  bal_head: function (a) { return 'Abfluss ca. <b>' + a.q + ' l</b> (Spanne <b>' + a.lo + '–' + a.hi + ' l</b>) · Regen gesamt ' + a.r + ' l (' + a.h + ' mm auf ' + a.a + ' m²)'; },
+  g_D: 'Dächer', g_W: 'Wege / versiegelt', g_G: 'Grün', g_O: 'ohne Daten', g_Wa: 'Wasser',
+  th_grp: 'Gruppe', th_area: 'Fläche m²', th_rain: 'Regen l', th_q: 'Abfluss l: Einzelwert (Spanne)', th_to: 'Wohin [A]',
+  to_D: 'Kanal (wie in der Zuordnung) [A]', to_W: 'Kanal oder Gelände – als Spanne gezeigt [A]', to_G: 'aufs Gelände, zählt als Versickerung [A]', to_O: 'unbekannt (eigene Spanne)', to_Wa: 'bleibt auf dem Wasser / im Becken [A]',
+  dest_h: 'Wo der Regen landet (Einzelwerte; Wege als Spanne)', d_kanal: 'in den Kanal', d_gel: 'Abfluss aufs Gelände (zählt als Versickerung)', d_bleibt: 'versickert / bleibt auf der Fläche', d_stor: 'gespeichert in Teich / Mulde / Tank', d_wasser: 'auf Wasser / in Becken', d_ohne: 'ohne Daten (Ziel unbekannt)', d_sum: 'Summe = Regen gesamt',
+  d_all: function (a) { return 'Kanal, ganze Spanne (ψ-Spanne, Wege, Flächen ohne Daten am ungünstigeren Rand): ' + a.lo + '–' + a.hi + ' l.'; },
+  closed: 'Bilanz geschlossen', open_: 'Bilanz NICHT geschlossen',
+  method: function (a) { return '<b>Methode:</b> Abfluss Q = Σ Fläche × ψ × Regenhöhe (1 mm auf 1 m² = 1 l); der Rest bleibt auf der Fläche (ohne Verdunstung im Ereignis). Flächen: Flächen-Mehrzweckkarte der Stadt Wien (FMZK), ungerundet, nicht vermessen. <b>Regenhöhe ' + a.h + ' mm</b> – ' + a.src + ' <b>Vereinfacht, illustrativ [A].</b>'; },
+  src_rain: function (p) { return 'Quelle: GeoSphere Austria Data Hub, Datensatz klima-v2-1d, Tagesniederschlag (rr) der Station Wien Hohe Warte 1991–2020 (CC BY 4.0), eigene Auswertung der Regentage ≥ 1 mm: Median ' + p.med + ' mm, 90-%-Wert ' + p.p90 + ' mm, größter Tagesregen eines Jahres im Mittel ' + p.amax + ' mm (21,8–84,9 mm). <a href="' + RAIN_SRC.url + '" target="_blank" rel="noopener">Daten</a>.'; },
+  src_custom: 'hier selbst eingegebener Wert (ohne Quelle).',
+  psi_h: 'Verwendete Abflussbeiwerte ψ', psi_code: 'Klasse', psi_e: 'ψ Einzelwert (SIMILA)', psi_r: 'ψ Spanne', psi_s: 'Quelle der Spanne',
+  s_noe_roof: 'NÖ-Leitfaden 2010, Tab. 1: hart gedeckte Dächer 1,0', s_noe_kies: 'NÖ Tab. 1 „Kieswege“ 0,6–0,8 (Zuordnung [A])', s_noe_green: 'NÖ Tab. 1 „begrünte Dächer“ 0,4–0,7', s_noe_vers: 'NÖ Tab. 1 „befestigte Höfe und Wege“ 0,8–1,0',
+  s_noe_teil: 'NÖ Tab. 1 „Rasengittersteine“ 0,3–0,5 (Zuordnung [E])', s_noe_durchl: 'NÖ Tab. 1 „Schotterrasen“ 0,2–0,3 (Zuordnung [E])', s_noe_rasen: 'NÖ Tab. 1 „Rasen“ 0,1–0,5', s_simila: 'SIMILA (Wasserfläche, ψ 0)', s_none: 'Annahme [A]; kein Wert in SIMILA',
+  psi_note: 'Einzelwerte: SIMILA, „GRFWien_Architektur 11/2024 (MA 22)“. Spannen: Amt der NÖ Landesregierung (2010), Naturnahe Oberflächenentwässerung für Siedlungsgebiete, Tab. 1, S. 14 (<a href="' + NOE + '" target="_blank" rel="noopener">PDF</a>). Die Spanne zeigt die Unsicherheit der ψ; die Unsicherheit der Flächen (Stadtkarte, nicht vermessen) ist getrennt und nicht eingerechnet.',
+  unc: 'Zwei Arten von Unsicherheit: Eingangsdaten (Flächenklassen aus der Stadtkarte, 100 × 100 m Ausschnitt, kein Entwässerungsplan bekannt) und Methode (ein Ereignis, feste ψ, keine Verdunstung, kein Bodenspeicher). Wohin Wege entwässern (Kanal oder Gelände), ist hier nicht bekannt; deshalb als Spanne [A].',
+  diag: 'Die SIMILA-„Starkregen (Diagnose)“ beantwortet eine andere Frage (Bemessungsregen T = 5 Jahre) und kann andere Literzahlen zeigen.',
+  story: 'Zahlen aus der Vision-Geschichte sind erzählerisch und werden hier nicht verwendet.',
+  stor_h: 'Teich, Mulde und Tank in der Bilanz [A]', stor_rules: 'Regeln [A]: zu Beginn leer; nehmen Dachwasser bis zu ihrem Volumen auf; die Dächer werden gleichmäßig auf Tanks und Teiche aufgeteilt (je Element änderbar); der Überlauf von Tanks/Teichen geht in eine Mulde, falls vorhanden, sonst in den Kanal; die Mulde zählt im Ereignis als Speicher (keine Versickerung während des Ereignisses); Regen auf das Element selbst und seine Grundfläche werden nicht gerechnet. Tank 1 000 l = übliche Regentonne [A]; Teichtiefe 0,5 m [A]; Muldentiefe 0,3 m (Obergrenze „ca. 30 cm“, NÖ-Leitfaden S. 33).',
+  stor_only: 'Wirkt nur in der Bilanz dieser Seite, nicht im SIMILA-Lauf.',
+  st_row: function (a) { return a.name + ': Fassungsvermögen ' + a.v + ' l, Zufluss ' + a.i + ' l, gespeichert ' + a.s + ' l, Überlauf ' + a.o + ' l → ' + a.to; }, to_mulde: 'Mulde', to_kanal: 'Kanal',
+  roof_over: 'Die angeschlossenen Dachflächen ergeben zusammen mehr als die Dächer dieses Orts; sie wurden anteilig verkleinert.',
+  wal_h: 'Walnuss-Moment', wal_place: 'Walnuss markieren', wal_prot: 'Schutz (Stammschutz)', wal_sign: 'Schild', wal_none: 'Noch keine Walnuss markiert. Klicken Sie „Walnuss markieren“; die Markierung springt auf einen Walnussbaum (Juglans) aus dem Baumkataster im Umkreis von 5 m, falls es einen gibt.',
+  wal_tree: function (a) { return 'Markierter Baum: ' + a; }, wal_free: 'Markierte Stelle (hier kein Katasterbaum; z. B. eine junge Walnuss, die das Eichhörnchen vergraben hat).',
+  wal_q: 'Frage an Grünraumpflege und Hausverwaltung: „Dürfen wir diese Walnuss mit einem Stammschutz schützen und mit einem Schild markieren, damit sie beim Mähen und bei der Pflege stehen bleibt? Wer entscheidet darüber, und was bräuchten Sie dafür von uns?“',
+  wal_noyield: 'Ohne Ertragsangabe: Erträge sind für diesen Ort nicht belegt.',
+  share_h: 'Teilen als Datei', save: '💾 Zustand als Datei speichern', open: '📂 Zustandsdatei öffnen',
+  share_note: 'Die Datei enthält: den Ort (Koordinaten des 100 × 100 m Ausschnitts), die auf dieser Seite gesetzten Elemente (Schüssel, Teich, Mulde, Tank, Walnuss), die Regenhöhe und die Sprache. Sie enthält keine Namen. Der eigene Spielstand von SIMILA (und in SIMILA gesetzte Bäume, Beete, Hecken, Bänke) ist nicht enthalten – dafür hat SIMILA „Spielstand exportieren“.',
+  opened: function (a) { return 'Zustandsdatei geöffnet: ' + a + ' Elemente wiederhergestellt.'; }, open_err: 'Diese Datei ließ sich nicht öffnen: ',
+  reopen_wait: 'Ort aus der Datei wird geladen …'
+ }
+};
+Object.keys(L18).forEach(function (l) { Object.keys(L18[l]).forEach(function (k) { I18N[l][k] = L18[l][k]; }); });
+I18N.en.notice.push('Lab part (squirrel, rain balance, pond/swale/tank, walnut, file sharing): a simplified, illustrative calculation on this page [A]. It shows a single value next to a range, with method and sources at the number. It does not change the SIMILA run.');
+I18N.de.notice.push('Lab-Teil (Eichhörnchen, Regenbilanz, Teich/Mulde/Tank, Walnuss, Teilen als Datei): eine vereinfachte, illustrative Rechnung auf dieser Seite [A]. Sie zeigt einen Einzelwert neben einer Spanne, mit Methode und Quellen an der Zahl. Der SIMILA-Lauf ändert sich dadurch nicht.');
+I18N.en.sources += ' Rain depth: GeoSphere Austria Data Hub, klima-v2-1d, station Wien Hohe Warte 1991–2020 (CC BY 4.0), own evaluation. Runoff coefficient ranges: Amt der NÖ Landesregierung (2010), Naturnahe Oberflächenentwässerung für Siedlungsgebiete, tab. 1.';
+I18N.de.sources += ' Regenhöhe: GeoSphere Austria Data Hub, klima-v2-1d, Station Wien Hohe Warte 1991–2020 (CC BY 4.0), eigene Auswertung. Spannen der Abflussbeiwerte: Amt der NÖ Landesregierung (2010), Naturnahe Oberflächenentwässerung für Siedlungsgebiete, Tab. 1.';
+
+var lab = { R: null, el: [], sel: null, h: null, preset: RAIN_SRC.dflt, guide: 0, guideOff: false, shown: false, pending: null, msg: '', nid: 1 };
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function nf(x, d) { var v = d ? Math.round(x * Math.pow(10, d)) / Math.pow(10, d) : Math.round(x); return v.toLocaleString(lang === 'de' ? 'de-AT' : 'en-GB', { maximumFractionDigits: d || 0, minimumFractionDigits: 0 }); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function rainMM() { if (lab.preset === 'custom') { var v = parseFloat(String(lab.customVal == null ? '0' : lab.customVal).replace(',', '.')); return isFinite(v) && v >= 0 ? Math.min(v, 300) : 0; } return RAIN_SRC.presets.filter(function (p) { return p.id === lab.preset; })[0].mm; }
+function presetVals() { var o = {}; RAIN_SRC.presets.forEach(function (p) { o[p.id] = nf(p.mm, 1); }); return o; }
+
+/* ---- Flächen je Code, ungerundet (wie #summary, aber ohne Rundung) ---- */
+function areas(R) {
+  var n = R.place.w, a = {}, tot = 0;
+  [['fmzk_flaechen', R.flaechen], ['fmzk_daecher', R.daecher]].forEach(function (pr) { pr[1].forEach(function (ft) { var c = codeOf(ft, pr[0]) || '__none'; var x = polyArea(ft.geometry); tot += x; a[c] = (a[c] || 0) + x; }); });
+  var rest = n * n - tot; if (rest > 1e-6) a.__rest = rest;
+  return a;
+}
+function psiOf(code) { return PSI[code] || PSI_NONE; }
+/* ---- Bilanz (AP2.1–AP2.5, AP3.1) ---- */
+function compute(h, R, els) {
+  R = R || lab.R; els = els || lab.el; var A = areas(R), g = {}, codes = [];
+  GROUPS.forEach(function (k) { g[k] = { A: 0, R: 0, e: 0, lo: 0, hi: 0, codes: [] }; });
+  Object.keys(A).forEach(function (c) { var p = psiOf(c), G = g[p.g], a = A[c]; G.A += a; G.R += a * h; if (p.e != null) G.e += a * p.e * h; G.lo += a * p.lo * h; G.hi += a * p.hi * h; G.codes.push(c); codes.push(c); });
+  var teichR = 0, beckenR = 0, beckenQe = 0, beckenQlo = 0, beckenQhi = 0;
+  Object.keys(A).forEach(function (c) { if (c === 'U_BLAU_TEICH') teichR += A[c] * h; if (c === 'U_BLAU_BECKEN') { beckenR += A[c] * h; beckenQe += A[c] * 0.9 * h; beckenQlo += A[c] * 0.8 * h; beckenQhi += A[c] * 1.0 * h; } });
+  var Rt = 0; GROUPS.forEach(function (k) { Rt += g[k].R; });
+  var Qe = g.D.e + g.W.e + g.G.e + g.Wa.e, Qlo = 0, Qhi = 0; GROUPS.forEach(function (k) { Qlo += g[k].lo; Qhi += g[k].hi; });
+  function storage(which) {   // which: 'e' | 'lo' | 'hi'
+    var AD = g.D.A, QD = g.D[which], psiD = AD > 0 ? QD / (AD * (h || 1)) : 0, prim = els.filter(function (e) { return e.typ === 'tank' || e.typ === 'teich'; }), mul = els.filter(function (e) { return e.typ === 'mulde'; });
+    var feeders = prim.length ? prim : mul, conn = feeders.map(function (e) { return e.roof == null ? (feeders.length ? AD / feeders.length : 0) : Math.max(0, +e.roof); });
+    var sc = conn.reduce(function (s, x) { return s + x; }, 0), scale = sc > AD + 1e-9 ? AD / sc : 1, rows = [], S = 0, over = 0;
+    feeders.forEach(function (e, i) { var inflow = conn[i] * scale * psiD * h, V = capacity(e), s = Math.min(V, inflow), o = inflow - s; rows.push({ id: e.id, typ: e.typ, V: V, I: inflow, S: s, O: o, to: prim.length && mul.length ? 'mulde' : 'kanal', roofEff: conn[i] * scale }); S += s; over += o; });
+    if (prim.length && mul.length) { var left = over, perM = over / mul.length; over = 0;
+      mul.forEach(function (e) { var V = capacity(e), s = Math.min(V, perM), o = perM - s; rows.push({ id: e.id, typ: 'mulde', V: V, I: perM, S: s, O: o, to: 'kanal', roofEff: 0 }); S += s; over += o; }); }
+    return { S: S, rows: rows, scaled: scale < 1 };
+  }
+  var out = { h: h, A: A, g: g, R: Rt, Qe: Qe, Qlo: Qlo, Qhi: Qhi, teichR: teichR, beckenR: beckenR, cases: {} };
+  ['e', 'lo', 'hi'].forEach(function (v) {
+    var st = storage(v), G = g, kD = G.D[v] - st.S, wasser = teichR + (v === 'e' ? beckenQe : v === 'lo' ? beckenQlo : beckenQhi);
+    var bleibtBase = (G.D.R - G.D[v]) + (G.W.R - G.W[v]) + (G.G.R - G.G[v]) + (beckenR - (v === 'e' ? beckenQe : v === 'lo' ? beckenQlo : beckenQhi));
+    var ohne = v === 'e' ? G.O.R : 0, kO = v === 'e' ? 0 : G.O[v], bO = v === 'e' ? 0 : G.O.R - G.O[v];
+    out.cases[v] = {
+      stor: st,
+      wegeGelaende: { kanal: kD + kO, gelaende: G.G[v] + G.W[v], bleibt: bleibtBase + bO, gespeichert: st.S, wasser: wasser, ohne: ohne },
+      wegeKanal: { kanal: kD + G.W[v] + kO, gelaende: G.G[v], bleibt: bleibtBase + bO, gespeichert: st.S, wasser: wasser, ohne: ohne }
+    };
+    ['wegeGelaende', 'wegeKanal'].forEach(function (w) { var c = out.cases[v][w]; c.sum = c.kanal + c.gelaende + c.bleibt + c.gespeichert + c.wasser + c.ohne; c.closed = Math.abs(c.sum - Rt) < 1e-6 * Math.max(1, Rt); });
+  });
+  out.kanalAll = { lo: out.cases.lo.wegeGelaende.kanal, hi: out.cases.hi.wegeKanal.kanal };
+  out.closed = ['e', 'lo', 'hi'].every(function (v) { return out.cases[v].wegeGelaende.closed && out.cases[v].wegeKanal.closed; });
+  return out;
+}
+function capacity(e) { if (e.typ === 'tank') return Math.max(0, +e.vol || 0); return elArea(e) * Math.max(0, +e.tiefe || 0) * 1000; }
+function elArea(e) { if (e.typ === 'teich') return Math.PI * e.w * e.h / 4; if (e.typ === 'mulde') return e.w * e.h; if (e.typ === 'tank') return Math.PI * 0.6 * 0.6; return 0; }
+
+/* ---- DOM ---- */
+var wrap = document.createElement('section'); wrap.id = 'labWrap'; wrap.style.display = 'none';
+document.getElementById('simWrap').parentNode.insertBefore(wrap, document.getElementById('simWrap'));
+wrap.innerHTML = '<h2 class="labh" data-i="lab_h"></h2><div class="hint" data-i="lab_only"></div>' +
+  '<div class="labgrid"><div><div class="mapbox"><svg id="labSvg" viewBox="0 0 100 100" role="application" aria-describedby="labMapHint"><image id="labBase" x="0" y="0" width="100" height="100" preserveAspectRatio="none"></image><g id="labEls"></g><g id="labNight"></g></svg><div id="labTime" class="labtime" aria-live="polite"></div></div><div class="hint" id="labMapHint" data-i="map_hint"></div></div>' +
+  '<div><div class="card sq" id="sqCard"><div class="sqrow"><span class="sqi" aria-hidden="true">🐿️</span><div><b data-i="sq_name"></b><p id="sqText" aria-live="polite"></p><div id="sqBtns"></div></div></div></div>' +
+  '<div class="card"><h2 data-i="bgi_h"></h2><div class="tabs" role="tablist" id="bgiTabs"></div><div id="bgiPanel"></div><div id="elList"></div></div></div></div>' +
+  '<div class="card" id="rainCard"><h2 data-i="rain_h"></h2><div id="rainCtl"></div><div id="balBox" aria-live="polite"></div></div>' +
+  '<div class="labgrid2"><div class="card" id="walCard"><h2 data-i="wal_h"></h2><div id="walBox"></div></div><div class="card" id="shareCard"><h2 data-i="share_h"></h2><button class="sec" id="btnSave" data-i="save"></button> <label class="sec filebtn"><span data-i="open"></span><input type="file" id="fileOpen" accept=".json,application/json"></label><p class="hint" data-i="share_note"></p><div id="shareMsg" class="hint" aria-live="polite"></div></div></div>';
+var thNote = document.createElement('div'); thNote.className = 'notice'; thNote.id = 'labTH'; thNote.style.display = 'none'; thNote.setAttribute('data-i', 'lab_th');
+document.getElementById('simWrap').parentNode.insertBefore(thNote, document.getElementById('simWrap'));
+var tab = 'blau';
+var ICON = { bowl: '🥣', walnut: '🌰', tank: '🛢️' };
+
+function renderTabs() {
+  $('bgiTabs').innerHTML = ['blau', 'gruen', 'braun'].map(function (t) { return '<button role="tab" class="tab t_' + t + (tab === t ? ' on' : '') + '" aria-selected="' + (tab === t) + '" data-t="' + t + '">' + T('tab_' + t) + '</button>'; }).join('');
+  $('bgiTabs').querySelectorAll('button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; renderTabs(); }; });
+  var h = '';
+  if (tab === 'blau') h = ['teich', 'mulde', 'tank'].map(function (t) { return '<button class="sec" data-add="' + t + '">✚ ' + T('t_' + t) + '</button>'; }).join('') + '<p class="hint">' + T('stor_only') + '</p>';
+  if (tab === 'gruen') h = '<button class="sec" data-add="walnut">✚ ' + T('t_walnut') + '</button><p class="hint">' + T('gruen_note') + '</p>';
+  if (tab === 'braun') h = '<button class="sec" data-add="bowl">✚ ' + T('t_bowl') + '</button><p class="hint">' + T('braun_note') + '</p>';
+  $('bgiPanel').innerHTML = h;
+  $('bgiPanel').querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addEl(b.dataset.add); }; });
+}
+function addEl(typ, o) {
+  if (!lab.R) return null; o = o || {};
+  if ((typ === 'bowl' || typ === 'walnut') && !o.keepMany) { var ex = lab.el.filter(function (e) { return e.typ === typ; })[0]; if (ex) { lab.sel = ex.id; renderAll(); return ex; } }
+  var e = { id: o.id || ('e' + (lab.nid++)), typ: typ, x: o.x != null ? +o.x : 50 + (lab.el.length % 5) * 4, y: o.y != null ? +o.y : 50 - (lab.el.length % 5) * 4 };
+  if (typ === 'teich' || typ === 'mulde') { e.w = o.w != null ? +o.w : DEF[typ].w; e.h = o.h != null ? +o.h : DEF[typ].h; e.tiefe = o.tiefe != null ? +o.tiefe : DEF[typ].tiefe; }
+  if (typ === 'tank') e.vol = o.vol != null ? +o.vol : DEF.tank.vol;
+  if (typ === 'tank' || typ === 'teich' || typ === 'mulde') e.roof = o.roof != null ? +o.roof : null;
+  if (typ === 'walnut') { e.schutz = o.schutz != null ? !!o.schutz : true; e.schild = o.schild != null ? !!o.schild : true; snapWalnut(e, o.x == null); }
+  lab.el.push(e); lab.sel = e.id; renderAll(); return e;
+}
+function delEl(id) { lab.el = lab.el.filter(function (e) { return e.id !== id; }); if (lab.sel === id) lab.sel = null; renderAll(); }
+function snapWalnut(e, auto) {
+  var trees = (lab.R.trees || []).concat(lab.R.ndsmTrees || []), p = lab.R.place, best = null, bd = 1e9;
+  trees.forEach(function (t) { var art = String(t.properties.art_botanisch || ''); if (!/juglans/i.test(art)) return; var q = t.geometry.coordinates, x = q[0] - p.x0, y = q[1] - p.y0; if (x < 0 || y < 0 || x > p.w || y > p.w) return; var d = auto ? 0 : Math.hypot(x - e.x, y - e.y); if (d < bd) { bd = d; best = { x: x, y: y, art: art }; } });
+  if (best && (auto || bd <= 5)) { e.x = best.x; e.y = best.y; e.baum = best.art; } else e.baum = null;
+}
+function renderEls() {
+  var g = $('labEls'), h = '';
+  lab.el.forEach(function (e) {
+    var cx = e.x, cy = 100 - e.y, sel = lab.sel === e.id ? ' sel' : '', lbl = esc(T('t_' + e.typ)) + ' (x ' + nf(e.x, 1) + ', y ' + nf(e.y, 1) + ')';
+    h += '<g class="el' + sel + '" tabindex="0" role="button" aria-label="' + lbl + '" data-id="' + e.id + '" transform="translate(' + cx + ',' + cy + ')">';
+    if (e.typ === 'teich') h += '<ellipse rx="' + e.w / 2 + '" ry="' + e.h / 2 + '" fill="#4f8fd6" fill-opacity=".75" stroke="#1d4f8f" stroke-width=".4"/>';
+    else if (e.typ === 'mulde') h += '<rect x="' + (-e.w / 2) + '" y="' + (-e.h / 2) + '" width="' + e.w + '" height="' + e.h + '" rx=".6" fill="#9fd3e6" fill-opacity=".8" stroke="#1d6f8f" stroke-width=".35" stroke-dasharray="1 .6"/>';
+    else if (e.typ === 'tank') h += '<circle r="1.6" fill="#2d6cb5" stroke="#fff" stroke-width=".4"/><text y="1" font-size="2.6" text-anchor="middle">🛢️</text>';
+    else h += '<circle r="2.6" fill="#fff" fill-opacity=".85" stroke="#6b4a2b" stroke-width=".3"/><text y="1.4" font-size="4" text-anchor="middle">' + ICON[e.typ] + '</text>' + (e.typ === 'walnut' && e.schild ? '<text x="2.6" y="-1.8" font-size="3">🪧</text>' : '') + (e.typ === 'walnut' && e.schutz ? '<circle r="3.4" fill="none" stroke="#6b4a2b" stroke-width=".35" stroke-dasharray=".8 .5"/>' : '');
+    h += '<rect class="hit" x="-3.5" y="-3.5" width="7" height="7" fill="transparent"/></g>';
+  });
+  var bowl = lab.el.filter(function (e) { return e.typ === 'bowl'; })[0];
+  if (!lab.guideOff) { var sx = bowl ? bowl.x + 5 : 88, sy = bowl ? 100 - bowl.y - 3 : 96; h += '<text class="squirrel' + (reduce ? '' : ' hop') + '" x="' + Math.min(94, sx) + '" y="' + Math.max(6, sy) + '" font-size="7" aria-hidden="true">🐿️</text>'; }
+  g.innerHTML = h;
+  g.querySelectorAll('.el').forEach(function (n) { bindEl(n); });
+}
+function svgPt(ev) { var s = $('labSvg'), pt = s.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; var q = pt.matrixTransform(s.getScreenCTM().inverse()); return { x: Math.max(0, Math.min(100, q.x)), y: Math.max(0, Math.min(100, 100 - q.y)) }; }
+function bindEl(n) {
+  var id = n.dataset.id;
+  n.addEventListener('pointerdown', function (ev) { ev.preventDefault(); lab.sel = id; var e = getEl(id), p0 = svgPt(ev), dx = e.x - p0.x, dy = e.y - p0.y; n.setPointerCapture(ev.pointerId);
+    function mv(ev2) { var p = svgPt(ev2); e.x = Math.round((p.x + dx) * 10) / 10; e.y = Math.round((p.y + dy) * 10) / 10; n.setAttribute('transform', 'translate(' + e.x + ',' + (100 - e.y) + ')'); }
+    function up() { n.removeEventListener('pointermove', mv); n.removeEventListener('pointerup', up); if (e.typ === 'walnut') snapWalnut(e, false); renderAll(); var f = document.querySelector('#labEls [data-id="' + id + '"]'); if (f) f.focus(); }
+    n.addEventListener('pointermove', mv); n.addEventListener('pointerup', up); });
+  n.addEventListener('keydown', function (ev) { var e = getEl(id), st = ev.shiftKey ? 5 : 1, k = ev.key;
+    if (k === 'Delete' || k === 'Backspace') { ev.preventDefault(); delEl(id); return; }
+    var d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[k]; if (!d) return; ev.preventDefault();
+    e.x = Math.max(0, Math.min(100, Math.round((e.x + d[0]) * 10) / 10)); e.y = Math.max(0, Math.min(100, Math.round((e.y + d[1]) * 10) / 10)); lab.sel = id; if (e.typ === 'walnut') snapWalnut(e, false); renderAll();
+    var f = document.querySelector('#labEls [data-id="' + id + '"]'); if (f) f.focus(); });
+  n.addEventListener('focus', function () { if (lab.sel !== id) { lab.sel = id; renderList(); } });
+}
+function getEl(id) { return lab.el.filter(function (e) { return e.id === id; })[0]; }
+function renderList() {
+  if (!lab.el.length) { $('elList').innerHTML = '<p class="hint">' + T('none_yet') + '</p>'; return; }
+  var h = '<table class="els">';
+  lab.el.forEach(function (e) {
+    var f = function (k, lab_, step) { return '<label>' + T(lab_) + ' <input type="number" step="' + (step || 0.1) + '" min="0" data-k="' + k + '" data-id="' + e.id + '" value="' + (e[k] == null ? '' : e[k]) + '"' + (k === 'roof' && e.roof == null ? ' placeholder="auto"' : '') + '></label> '; };
+    h += '<tr class="' + (lab.sel === e.id ? 'sel' : '') + '"><td><b>' + ICON_TXT(e) + ' ' + T('t_' + e.typ) + '</b><br>' + f('x', 'f_x') + f('y', 'f_y');
+    if (e.typ === 'teich' || e.typ === 'mulde') h += f('w', 'f_w') + f('h', 'f_h') + f('tiefe', 'f_d', 0.05);
+    if (e.typ === 'tank') h += f('vol', 'f_vol', 50);
+    if (e.typ === 'tank' || e.typ === 'teich' || e.typ === 'mulde') h += f('roof', 'f_roof', 1) + '<br><span class="hint">' + (e.typ !== 'tank' ? T('f_area') + ' ' + nf(elArea(e), 1) + ' m² [A] · ' : '') + T('f_cap') + ' ' + nf(capacity(e)) + ' l [A]</span>';
+    if (e.typ === 'walnut') h += '<label><input type="checkbox" data-k="schutz" data-id="' + e.id + '"' + (e.schutz ? ' checked' : '') + '> ' + T('wal_prot') + '</label> <label><input type="checkbox" data-k="schild" data-id="' + e.id + '"' + (e.schild ? ' checked' : '') + '> ' + T('wal_sign') + '</label>';
+    h += '</td><td><button class="sec" data-del="' + e.id + '">' + T('del') + '</button></td></tr>';
+  });
+  $('elList').innerHTML = h + '</table>';
+  $('elList').querySelectorAll('input').forEach(function (inp) { inp.onchange = function () { var e = getEl(inp.dataset.id), k = inp.dataset.k;
+    if (inp.type === 'checkbox') e[k] = inp.checked; else if (k === 'roof' && inp.value === '') e.roof = null; else { var v = parseFloat(String(inp.value).replace(',', '.')); if (!isFinite(v) || v < 0) return; if (k === 'x' || k === 'y') v = Math.min(100, v); e[k] = v; }
+    if (e.typ === 'walnut' && (k === 'x' || k === 'y')) snapWalnut(e, false); setTimeout(renderAll, 0); }; });
+  $('elList').querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { delEl(b.dataset.del); }; });
+}
+function ICON_TXT(e) { return e.typ === 'teich' ? '🔵' : e.typ === 'mulde' ? '〰️' : ICON[e.typ]; }
+
+/* ---- Eichhörnchen-Führung ---- */
+function renderGuide() {
+  if (lab.guideOff) { $('sqText').textContent = T('sq_off'); $('sqBtns').innerHTML = '<button class="sec" id="sqRe">' + T('sq_restart') + '</button>'; $('sqRe').onclick = function () { lab.guideOff = false; lab.guide = 0; renderAll(); }; return; }
+  var s = lab.guide, b = [];
+  if (s === 0) b = [['sq0_yes', function () { addEl('bowl', { x: 50, y: 50 }); lab.guide = 1; renderAll(); focusEl('bowl'); }], ['sq0_no', function () { lab.guide = 2; renderAll(); }]];
+  if (s === 1) b = [['sq1_next', function () { lab.guide = 2; renderAll(); $('btnFF').focus(); }]];
+  if (s === 3) b = [['sq3_next', function () { lab.guide = 4; renderAll(); }]];
+  if (s === 4) b = [['sq4_next', function () { addEl('walnut'); lab.guide = 5; renderAll(); $('walCard').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); }]];
+  if (s === 5) b = [['sq5_done', function () { lab.guideOff = true; renderAll(); }]];
+  $('sqText').textContent = T('sq' + s);
+  $('sqBtns').innerHTML = b.map(function (x, i) { return '<button class="' + (i ? 'sec' : 'primary small') + '" data-b="' + i + '">' + T(x[0]) + '</button> '; }).join('') + '<button class="linkbtn" id="sqSkip">' + T('sq_skip') + '</button>';
+  $('sqBtns').querySelectorAll('[data-b]').forEach(function (n) { n.onclick = b[+n.dataset.b][1]; });
+  $('sqSkip').onclick = function () { lab.guideOff = true; renderAll(); };
+}
+function focusEl(typ) { var e = lab.el.filter(function (x) { return x.typ === typ; })[0]; if (!e) return; var f = document.querySelector('#labEls [data-id="' + e.id + '"]'); if (f) f.focus(); }
+
+/* ---- Regen ---- */
+function renderRainCtl() {
+  var pv = presetVals(), h = '<fieldset class="rainset"><legend>' + T('rain_depth') + '</legend>';
+  RAIN_SRC.presets.forEach(function (p) { h += '<label><input type="radio" name="rainp" value="' + p.id + '"' + (lab.preset === p.id ? ' checked' : '') + '> ' + pv[p.id] + ' mm – ' + T('p_' + p.id) + '</label><br>'; });
+  h += '<label><input type="radio" name="rainp" value="custom"' + (lab.preset === 'custom' ? ' checked' : '') + '> ' + T('rain_custom') + ' <input type="number" id="rainCustom" min="0" max="300" step="0.1" value="' + (lab.customVal != null ? lab.customVal : '') + '" style="width:6em"></label></fieldset>';
+  h += '<button class="primary" id="btnFF">' + T('ff') + '</button>';
+  $('rainCtl').innerHTML = h;
+  $('rainCtl').querySelectorAll('input[name=rainp]').forEach(function (r) { r.onchange = function () { lab.preset = r.value; if (lab.shown) renderBalance(); }; });
+  $('rainCustom').oninput = function () { lab.customVal = $('rainCustom').value; lab.preset = 'custom'; var rc = $('rainCtl').querySelector('input[value=custom]'); if (rc) rc.checked = true; if (lab.shown) renderBalance(); };
+  $('btnFF').onclick = fastForward;
+}
+function fastForward() {
+  var night = $('labNight'), dur = reduce ? 0 : 1600;
+  if (dur) { var drops = ''; for (var i = 0; i < 40; i++) { var x = (i * 37) % 100, d = (i % 7) * 0.12; drops += '<line class="drop" x1="' + x + '" y1="-8" x2="' + (x - 1.5) + '" y2="-2" style="animation-delay:' + d + 's"/>'; }
+    night.innerHTML = '<rect width="100" height="100" fill="#0b1a33" fill-opacity=".55"/>' + drops; $('labTime').textContent = '🌙 ' + T('night'); }
+  setTimeout(function () { night.innerHTML = ''; $('labTime').textContent = '☀️ ' + T('morning'); lab.shown = true; renderBalance(); if (!lab.guideOff && lab.guide <= 2) { lab.guide = 3; renderGuide(); } }, dur);
+}
+function renderBalance() {
+  if (!lab.shown || !lab.R) { $('balBox').innerHTML = ''; return; }
+  var h = rainMM(), B = compute(h), g = B.g, e = B.cases.e, A = 0; GROUPS.forEach(function (k) { A += g[k].A; });
+  lab.last = B;
+  var s = '<div class="bal"><p class="balhead">' + T('bal_head')({ q: nf(B.Qe), lo: nf(B.Qlo), hi: nf(B.Qhi), r: nf(B.R), h: nf(h, 1), a: nf(A) }) + '</p>';
+  s += '<p class="hint balmeth">' + T('method')({ h: nf(h, 1), src: lab.preset === 'custom' ? T('src_custom') : T('src_rain')(presetVals()) }) + '</p>';
+  s += '<table class="baltab"><tr><th>' + T('th_grp') + '</th><th>' + T('th_area') + '</th><th>' + T('th_rain') + '</th><th>' + T('th_q') + '</th><th>' + T('th_to') + '</th></tr>';
+  GROUPS.forEach(function (k) { var G = g[k]; if (G.A <= 0 && k !== 'O') return;
+    s += '<tr data-g="' + k + '"><td>' + T('g_' + k) + '</td><td class="n">' + nf(G.A, 1) + '</td><td class="n">' + nf(G.R) + '</td><td class="n">' + (k === 'O' ? '–' : nf(G.e)) + ' (' + nf(G.lo) + '–' + nf(G.hi) + ')</td><td>' + T('to_' + k) + '</td></tr>'; });
+  s += '</table>';
+  var wg = e.wegeGelaende, wk = e.wegeKanal;
+  function rng(a, b) { return Math.abs(a - b) < 0.5 ? nf(a) : nf(Math.min(a, b)) + '–' + nf(Math.max(a, b)); }
+  s += '<h3>' + T('dest_h') + '</h3><table class="baltab dest">';
+  s += '<tr data-d="kanal"><td>' + T('d_kanal') + ' [A]</td><td class="n">' + rng(wg.kanal, wk.kanal) + ' l</td></tr>';
+  s += '<tr data-d="gelaende"><td>' + T('d_gel') + ' [A]</td><td class="n">' + rng(wk.gelaende, wg.gelaende) + ' l</td></tr>';
+  s += '<tr data-d="bleibt"><td>' + T('d_bleibt') + '</td><td class="n">' + nf(wg.bleibt) + ' l</td></tr>';
+  if (wg.gespeichert > 0 || lab.el.some(function (x) { return x.typ === 'tank' || x.typ === 'teich' || x.typ === 'mulde'; })) s += '<tr data-d="gespeichert"><td>' + T('d_stor') + ' [A]</td><td class="n">' + nf(wg.gespeichert) + ' l</td></tr>';
+  if (wg.wasser > 0) s += '<tr data-d="wasser"><td>' + T('d_wasser') + ' [A]</td><td class="n">' + nf(wg.wasser) + ' l</td></tr>';
+  s += '<tr data-d="ohne"><td>' + T('d_ohne') + '</td><td class="n">' + nf(wg.ohne) + ' l (' + nf(g.O.lo) + '–' + nf(g.O.hi) + ' l)</td></tr>';
+  s += '<tr class="sum"><td>' + T('d_sum') + '</td><td class="n">' + nf(wg.sum) + ' l ' + (B.closed ? '✓ ' + T('closed') : '✗ ' + T('open_')) + '</td></tr></table>';
+  s += '<p class="hint">' + T('d_all')({ lo: nf(B.kanalAll.lo), hi: nf(B.kanalAll.hi) }) + '</p>';
+  if (e.stor.rows.length) { s += '<h3>' + T('stor_h') + '</h3><ul class="stor">';
+    e.stor.rows.forEach(function (r) { s += '<li data-el="' + r.id + '">' + T('st_row')({ name: T('t_' + r.typ), v: nf(r.V), i: nf(r.I), s: nf(r.S), o: nf(r.O), to: T('to_' + r.to) }) + (r.roofEff ? ' (' + T('f_roof') + ' ' + nf(r.roofEff, 1) + ' [A])' : '') + '</li>'; });
+    s += '</ul>' + (e.stor.scaled ? '<p class="hint">⚠ ' + T('roof_over') + '</p>' : '') + '<p class="hint">' + T('stor_rules') + ' <b>' + T('stor_only') + '</b></p>'; }
+  s += '<h3>' + T('psi_h') + '</h3><table class="baltab psi"><tr><th>' + T('psi_code') + '</th><th>' + T('psi_e') + '</th><th>' + T('psi_r') + '</th><th>' + T('psi_s') + '</th></tr>';
+  var shown = {}; Object.keys(B.A).forEach(function (c) { var p = psiOf(c), key = PSI[c] ? c : '__none'; if (shown[key]) return; shown[key] = 1; s += '<tr><td>' + (PSI[c] ? c : T('g_O') + (c.indexOf('__') === 0 ? '' : ' (' + esc(c) + ')')) + '</td><td class="n">' + (p.e == null ? '–' : nf(p.e, 2)) + '</td><td class="n">' + nf(p.lo, 2) + '–' + nf(p.hi, 2) + '</td><td>' + T('s_' + p.s) + '</td></tr>'; });
+  s += '</table><p class="hint">' + T('psi_note') + '</p><p class="hint">' + T('unc') + '</p><p class="hint">' + T('diag') + ' ' + T('story') + '</p></div>';
+  $('balBox').innerHTML = s;
+}
+/* ---- Walnuss ---- */
+function renderWalnut() {
+  var w = lab.el.filter(function (e) { return e.typ === 'walnut'; })[0], h = '<button class="sec" id="btnWal">🌰 ' + T('wal_place') + '</button>';
+  if (!w) h += '<p class="hint">' + T('wal_none') + '</p>';
+  else { h += '<p>' + (w.baum ? T('wal_tree')(esc(w.baum)) : T('wal_free')) + '</p><p><label><input type="checkbox" id="walProt"' + (w.schutz ? ' checked' : '') + '> ' + T('wal_prot') + '</label> <label><input type="checkbox" id="walSign"' + (w.schild ? ' checked' : '') + '> ' + T('wal_sign') + '</label></p>' +
+    '<p class="walq" id="walQ">' + T('wal_q') + '</p><p class="hint">' + T('wal_noyield') + '</p>'; }
+  $('walBox').innerHTML = h;
+  $('btnWal').onclick = function () { addEl('walnut'); };
+  if (w) { $('walProt').onchange = function () { w.schutz = $('walProt').checked; renderAll(); }; $('walSign').onchange = function () { w.schild = $('walSign').checked; renderAll(); }; }
+}
+/* ---- Teilen als Datei (AP4) ---- */
+function stateObj() {
+  var R = lab.R, p = R.place;
+  return { format: 'stewardship-lab-zustand', version: 1, app: 'Stewardship Lab Vienna v1.4', sprache: lang,
+    ort: { beispiel: R.beispiel || null, lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), x0_epsg31256: p.x0, y0_epsg31256: p.y0, kante_m: p.w },
+    regen: { voreinstellung: lab.preset, mm: rainMM() },
+    elemente: lab.el.map(function (e) { var o = {}; Object.keys(e).forEach(function (k) { if (k !== 'baum') o[k] = e[k]; }); return o; }),
+    simila_spielstand: null, hinweis: 'SIMILA-Spielstand nicht enthalten (keine Schnittstelle in der Demo). / SIMILA game state not included.' };
+}
+function saveFile() { if (!lab.R) return; var o = stateObj(), txt = JSON.stringify(o, null, 1); lab.lastSaved = txt; dl('stewardship-lab-zustand.json', txt, 'application/json'); }
+function applyState(o) {
+  lab.el = []; lab.nid = 1; (o.elemente || []).forEach(function (e) { var n = parseInt(String(e.id || '').replace(/\D/g, ''), 10); if (n >= lab.nid) lab.nid = n + 1; addEl(e.typ, Object.assign({ keepMany: true }, e)); });
+  if (o.regen) { if (o.regen.voreinstellung === 'custom') { lab.preset = 'custom'; lab.customVal = o.regen.mm; } else if (RAIN_SRC.presets.some(function (p) { return p.id === o.regen.voreinstellung; })) lab.preset = o.regen.voreinstellung; }
+  lab.sel = null; lab.guideOff = true; renderRainCtl(); renderAll(); $('shareMsg').textContent = T('opened')(lab.el.length);
+}
+async function openFile(txt) {
+  var o; try { o = JSON.parse(txt); if (o.format !== 'stewardship-lab-zustand') throw new Error('format'); } catch (e) { $('shareMsg').textContent = T('open_err') + e.message; throw e; }
+  if (o.sprache === 'de' || o.sprache === 'en') { lang = o.sprache; applyLang(); }
+  $('shareMsg').textContent = T('reopen_wait');
+  var bi = o.ort.beispiel ? BAKED.map(function (b) { return b.id; }).indexOf(o.ort.beispiel) : -1;
+  lab.pending = o;
+  var pr = bi >= 0 ? loadBaked(bi) : window.StewardshipLab.run(o.ort.lat, o.ort.lon);
+  if (lab.pending && lab.R && placeMatch(o)) { var oo = lab.pending; lab.pending = null; applyState(oo); }
+  try { await pr; } catch (e) { }
+  return lab.el.length;
+}
+function placeMatch(o) { var p = lab.R.place; return Math.abs(p.lat - o.ort.lat) < 1e-5 && Math.abs(p.lon - o.ort.lon) < 1e-5; }
+$('btnSave').onclick = saveFile;
+$('fileOpen').onchange = function () { var f = $('fileOpen').files[0]; if (!f) return; f.text().then(openFile).catch(function () { }); $('fileOpen').value = ''; };
+
+var rendering = false;
+function renderAll() { if (!lab.R || rendering) return; rendering = true; try { renderAll2(); } finally { rendering = false; } }
+function renderAll2() { renderTabs(); renderEls(); renderList(); renderGuide(); renderWalnut(); renderBalance(); }
+function onResult() {
+  var R = state.result; if (lab.th) return; if (!R) { wrap.style.display = 'none'; return; }
+  thNote.style.display = 'none';
+  if (R !== lab.R) {
+    lab.R = R; lab.el = []; lab.sel = null; lab.shown = false; lab.guide = 0; lab.guideOff = false; $('labTime').textContent = ''; $('shareMsg').textContent = '';
+    var ex = BAKED && BAKED.filter(function (b) { return Math.abs(b.lat - R.place.lat) < 1e-9 && Math.abs(b.lon - R.place.lon) < 1e-9; })[0]; R.beispiel = ex ? ex.id : null;
+    if (lab.pending && placeMatch(lab.pending)) { var o = lab.pending; lab.pending = null; wrap.style.display = ''; drawBase(); renderRainCtl(); applyState(o); return; }
+  }
+  wrap.style.display = ''; drawBase(); renderRainCtl(); renderAll();
+}
+function drawBase() { try { $('labBase').setAttribute('href', $('preview').toDataURL('image/png')); } catch (e) { } }
+function refreshLang() { if (lab.R && wrap.style.display !== 'none') { renderRainCtl(); renderAll(); } }
+window.LAB = { onResult: onResult, refresh: refreshLang, th: function () { lab.th = true; wrap.style.display = 'none'; thNote.style.display = ''; },
+  hide: function () { lab.th = false; wrap.style.display = 'none'; thNote.style.display = 'none'; } };
+window.StewardshipLab.version = '1.4';
+window.StewardshipLab.lab = { compute: function (h) { return compute(h); }, state: lab, addEl: addEl, delEl: delEl, setRain: function (mm) { lab.preset = 'custom'; lab.customVal = mm; renderRainCtl(); if (lab.shown) renderBalance(); },
+  fastForward: fastForward, stateObj: stateObj, openText: openFile, areas: function () { return areas(lab.R); }, PSI: PSI, RAIN_SRC: RAIN_SRC };
+applyLang();
+})();
 </script>
 </body>
 </html>
