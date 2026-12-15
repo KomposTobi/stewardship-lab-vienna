@@ -930,11 +930,10 @@ var I18N = {
    'The cards S1–S4 are care and management scenarios. The weather is a normal-weather series for the site – they are not climate scenarios.',
    'The model has been calibrated only at the Tiroler Studentenheim (Vienna). Other places are unchecked; a starting state composed automatically from open data is a rough assumption [A].',
    'No expert opinion, no planning or legal advice, no basis for permits. No statements on yields, money or climate effects.',
-   'The SIMILA interface itself is in German; only its notice bar follows the language chosen here.',
-   'The scenario cards (S1–S4) currently show the texts of the Tiroler Heim example, also on other sites.'],
+   'Scenario cards are worded generally; the rest of the SIMILA interface is in German.'],
   retryBtn: 'Try again', h_ex: 'Examples', exTH: 'Load example: Tiroler Studentenheim', exTHnote: 'The example the model was calibrated on (shipped with SIMILA).',
   exSpotsNote: 'Prepared example spots (open data, composed automatically, as of 14 Dec 2026) – also usable when the Vienna data server does not answer.',
-  h_sim: 'SIMILA – play the care scenarios', simGerman: 'The SIMILA interface is in German. Choose a care scenario card (S1–S4) and start the calculation there.',
+  h_sim: 'SIMILA – play the care scenarios', simGerman: 'The scenario cards follow the language chosen here; the rest of the SIMILA interface is in German. Choose a care scenario card (S1–S4) and start the calculation there.',
   simLoading: 'SIMILA is loading …', simReady: 'SIMILA is ready.', simSending: 'Handing the starting state to SIMILA …',
   simLoaded: function (r) { return (r.zellen != null ? 'Loaded into SIMILA: ' + r.zellen + ' cells' + (r.gitter_m ? ' on a ' + r.gitter_m + ' m grid' : '') : 'Loaded into SIMILA' + (r.titel ? ': ' + r.titel : '')) + '. Now choose a care scenario card below.' + (r.warnungen && r.warnungen.length ? ' Notes: ' + r.warnungen.join(' · ') : ''); },
   simErr: 'SIMILA could not load the starting state: ', simNoDecomp: 'This browser cannot unpack the embedded SIMILA build (needs a current Chrome, Edge, Firefox or Safari).',
@@ -958,11 +957,10 @@ var I18N = {
    'Die Karten S1–S4 sind Pflege- und Managementszenarien. Das Wetter ist eine Normalwetter-Reihe für den Standort – es sind keine Klimaszenarien.',
    'Kalibriert wurde das Modell nur am Tiroler Studentenheim (Wien). Andere Orte sind ungeprüft; ein automatisch aus offenen Daten zusammengesetzter Startzustand ist eine grobe Annahme [A].',
    'Kein Gutachten, keine Planungs- oder Rechtsberatung, keine Genehmigungsgrundlage. Keine Aussagen zu Erträgen, Geld oder Klimawirkung.',
-   'Die SIMILA-Oberfläche selbst ist deutsch; nur ihr Hinweisfeld folgt der hier gewählten Sprache.',
-   'Die Szenario-Karten (S1–S4) zeigen derzeit die Texte des Beispiels Tiroler Heim, auch bei anderen Standorten.'],
+   'Szenario-Karten sind allgemein formuliert; die übrige SIMILA-Oberfläche ist deutsch.'],
   retryBtn: 'Erneut versuchen', h_ex: 'Beispiele', exTH: 'Beispiel laden: Tiroler Studentenheim', exTHnote: 'Das Beispiel, an dem das Modell kalibriert wurde (in SIMILA mitgeliefert).',
   exSpotsNote: 'Vorbereitete Beispielorte (offene Daten, automatisch zusammengesetzt, Stand 14.12.2026) – auch nutzbar, wenn der Wiener Datenserver nicht antwortet.',
-  h_sim: 'SIMILA – Pflegeszenarien durchspielen', simGerman: 'Die SIMILA-Oberfläche ist deutsch. Wählen Sie eine Pflegeszenario-Karte (S1–S4) und starten Sie dort die Berechnung.',
+  h_sim: 'SIMILA – Pflegeszenarien durchspielen', simGerman: 'Die Szenario-Karten folgen der hier gewählten Sprache; die übrige SIMILA-Oberfläche ist deutsch. Wählen Sie eine Pflegeszenario-Karte (S1–S4) und starten Sie dort die Berechnung.',
   simLoading: 'SIMILA wird geladen …', simReady: 'SIMILA ist bereit.', simSending: 'Startzustand wird an SIMILA übergeben …',
   simLoaded: function (r) { return (r.zellen != null ? 'In SIMILA geladen: ' + r.zellen + ' Zellen' + (r.gitter_m ? ' im ' + r.gitter_m + '-m-Gitter' : '') : 'In SIMILA geladen' + (r.titel ? ': ' + r.titel : '')) + '. Wählen Sie unten eine Pflegeszenario-Karte.' + (r.warnungen && r.warnungen.length ? ' Hinweise: ' + r.warnungen.join(' · ') : ''); },
   simErr: 'SIMILA konnte den Startzustand nicht laden: ', simNoDecomp: 'Dieser Browser kann den eingebetteten SIMILA-Build nicht entpacken (aktueller Chrome, Edge, Firefox oder Safari nötig).',
@@ -981,7 +979,7 @@ var I18N = {
   disclaimer: 'Demonstration. Die Daten werden automatisch aus öffentlichen Quellen abgeleitet und können falsch oder veraltet sein (z. B. werden Flächen aus der Stadtkarte klassifiziert, nicht vermessen). SIMILA ist ein konzeptionelles, nicht kalibriertes Modell – die Ergebnisse sind Anschauungsbeispiele für die Diskussion, keine Prognosen und keine Planungsberatung.',
   sources: 'Quellen: Flächennutzung, Bäume: Stadt Wien – data.wien.gv.at (CC BY 4.0). Gelände-/Oberflächenmodell: Bundesamt für Eich- und Vermessungswesen (BEV), ALS DTM/DSM 1 m, ' + 'Stand 15.09.2025 (CC BY 4.0). Wetter in SIMILA: Datenquelle GeoSphere Austria (CC BY 4.0). Basiskarte: basemap.at (CC BY 4.0). Kartenbibliothek: Leaflet.' }
 };
-var lang = (navigator.language || 'de').slice(0, 2) === 'de' ? 'de' : 'en';
+var lang = (function () { var q = new URLSearchParams(location.search).get('lang'); if (q === 'de' || q === 'en') return q; return (navigator.language || 'de').slice(0, 2) === 'de' ? 'de' : 'en'; })();
 function T(k) { return I18N[lang][k]; }
 function renderNotice() { $('noticeList').innerHTML = T('notice').map(function (t) { return '<li>' + t + '</li>'; }).join(''); }
 function applyLang() {
@@ -1259,13 +1257,13 @@ async function loadIntoSimila(pl) {
   try {
     if (S) r = await S.ladeStandort({ dateien: pl.dateien.map(function (d) { return { name: d.name, daten: toRealm(d.daten, cw) }; }), zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
     else r = await viaMessage({ typ: 'simila:laden', dateien: pl.dateien, zuordnung: JSON.stringify(pl.zuordnung), titel: pl.titel, sprache: lang });
-    simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
+    simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r;
   } catch (e) { simStatus(T('simErr') + e.message); window.StewardshipLab.lastError = e.message; throw e; }
 }
 async function loadExampleTH() {
   await simReady; var S = simApi(), r;
   try { if (S) r = await S.ladeBeispiel('tiroler_heim'); else r = await viaMessage({ typ: 'simila:beispiel', name: 'tiroler_heim', sprache: lang });
-    simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
+    simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   catch (e) { simStatus(T('simErr') + e.message); throw e; }
 }
 function b64ToBuf(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
@@ -1287,7 +1285,7 @@ async function loadBaked(i) {
   state.result = { place: state.place, files: pl.dateien, flaechen: fl, daecher: da, trees: cat, ndsmTrees: nd, zmin: ex.meta.zmin, zmax: ex.meta.zmax, slope: ex.meta.slope, info: { warnings: [] }, payload: pl };
   state.steps = []; renderSteps(); renderResult(); window.StewardshipLab.result = state.result;
   var S = simApi();
-  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var r = await S.ladeBeispiel('wien_' + ex.id); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
+  if (S && S.ladeBeispiel && (S.beispiele || []).indexOf('wien_' + ex.id) >= 0) { await simReady; var r = await S.ladeBeispiel('wien_' + ex.id); simSetLang(); simStatus(T('simLoaded')(r || {})); window.StewardshipLab.lastLoad = r; $('simWrap').scrollIntoView({ behavior: 'smooth' }); return r; }
   return loadIntoSimila(pl);
 }
 function showErr(t) { $('errText').textContent = t; $('errBox').style.display = 'block'; }
