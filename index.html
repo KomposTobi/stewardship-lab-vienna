@@ -1356,16 +1356,17 @@ function hideErr() { $('errBox').style.display = 'none'; }
 $('retry').onclick = function () { hideErr(); run(); };
 $('exTH').onclick = function () { loadExampleTH(); };
 $('start').onclick = function () { if (state.result) loadIntoSimila(state.result.payload); }; $('go').onclick = run;
-window.StewardshipLab = { version: '1.4', run: function (lat, lon) { selectPlace(lat, lon); return run(); }, result: null, loadIntoSimila: loadIntoSimila, loadExampleTH: loadExampleTH, loadBaked: loadBaked,
+window.StewardshipLab = { version: '1.4.2', run: function (lat, lon) { selectPlace(lat, lon); return run(); }, result: null, loadIntoSimila: loadIntoSimila, loadExampleTH: loadExampleTH, loadBaked: loadBaked,
   ready: function () { return simReady; }, files: function () { return state.result ? state.result.files.map(function (f) { return new File([f.daten], f.name); }) : []; }, mapping: MAPPING };
 initSimila();
 applyLang();
 </script>
 <script>
-/* ===== Stewardship Lab Vienna v1.4 – Seiten-Ebene (L-002): Eichhörnchen, Regenbilanz, Teich/Mulde/Tank, Walnuss, Teilen als Datei =====
+/* ===== Stewardship Lab Vienna v1.4.2 – Seiten-Ebene (L-002): Eichhörnchen, Regenbilanz, Teich/Mulde/Tank, Walnuss, Teilen als Datei =====
    Läuft nur auf der Seite; der SIMILA-Kern wird nicht verändert. Alle Annahmen sind mit [A] gekennzeichnet. */
 (function () {
 'use strict';
+var APP_VERSION = '1.4.2';   // ältere Zustandsdateien (app v1.4, v1.4.1) werden über format/version geladen, nicht über app
 var RAIN_SRC = { url: 'https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=rr,rr_flag&station_ids=105&start=1991-01-01T00:00&end=2020-12-31T00:00&output_format=csv',
   presets: [{ id: 'med', mm: 4.0 }, { id: 'p90', mm: 15.3 }, { id: 'amax', mm: 48.2 }], dflt: 'p90' };
 var NOE = 'https://www.noe.gv.at/noe/Wasser/Naturnahe_Oberflaechenentwaesserung_-_Leitfaden_fuer_die_Pla.pdf';
@@ -1710,7 +1711,7 @@ function renderWalnut() {
 /* ---- Teilen als Datei (AP4) ---- */
 function stateObj() {
   var R = lab.R, p = R.place;
-  return { format: 'stewardship-lab-zustand', version: 1, app: 'Stewardship Lab Vienna v1.4', sprache: lang,
+  return { format: 'stewardship-lab-zustand', version: 1, app: 'Stewardship Lab Vienna v' + APP_VERSION, sprache: lang,
     ort: { beispiel: R.beispiel || null, lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), x0_epsg31256: p.x0, y0_epsg31256: p.y0, kante_m: p.w },
     regen: { voreinstellung: lab.preset, mm: rainMM() },
     elemente: lab.el.map(function (e) { var o = {}; Object.keys(e).forEach(function (k) { if (k !== 'baum') o[k] = e[k]; }); return o; }),
@@ -1754,7 +1755,7 @@ function drawBase() { try { $('labBase').setAttribute('href', $('preview').toDat
 function refreshLang() { if (lab.R && wrap.style.display !== 'none') { renderRainCtl(); renderAll(); } }
 window.LAB = { onResult: onResult, refresh: refreshLang, th: function () { lab.th = true; wrap.style.display = 'none'; thNote.style.display = ''; },
   hide: function () { lab.th = false; wrap.style.display = 'none'; thNote.style.display = 'none'; } };
-window.StewardshipLab.version = '1.4';
+window.StewardshipLab.version = APP_VERSION;
 window.StewardshipLab.lab = { compute: function (h) { return compute(h); }, state: lab, addEl: addEl, delEl: delEl, setRain: function (mm) { lab.preset = 'custom'; lab.customVal = mm; renderRainCtl(); if (lab.shown) renderBalance(); },
   fastForward: fastForward, stateObj: stateObj, openText: openFile, areas: function () { return areas(lab.R); }, PSI: PSI, RAIN_SRC: RAIN_SRC };
 applyLang();
