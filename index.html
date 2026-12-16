@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
 <title>Stewardship Lab Vienna – measure, design, tend together</title>
 <style>/* required styles */
 
@@ -948,7 +949,7 @@ var I18N = {
    'Trees from the laser scan (nDSM) are estimates (position, height, crown) with unknown species; SIMILA treats them as a cautious generic seed source [A]. Crown width is capped at 1.2 × tree height [A]. You can pick a tree’s species before the run (SIMILA object tab, “Art für die Simulation”). Street and park trees come from the city tree register (Baumkataster); planned trees are left out.',
    'Placing mode (✚ on the SIMILA map): trees, beds, hedges and benches you place are stored only in this browser, separately for each site; their effect in the model is an assumption [A].',
    'Scenario cards are worded generally; the rest of the SIMILA interface is in German.'],
-  retryBtn: 'Try again', h_ex: 'Examples', exTH: 'Load example: Tiroler Studentenheim', exTHnote: 'The example the model was calibrated on (shipped with SIMILA).',
+  retryBtn: 'Try again', h_ex: 'Examples', exTH: 'Load example: Tiroler Studentenheim', exTHnote: 'The example the model was calibrated on (shipped with SIMILA). It contains the real location and the mapped tree and bed positions from the field mapping Tiroler Heim, 2024 (publication approved by the project lead); no personal data.',
   exSpotsNote: 'Prepared example spots (open data, composed automatically, as of 14 Dec 2026) – also usable when the Vienna data server does not answer.',
   h_sim: 'SIMILA – play the care scenarios', simGerman: 'The scenario cards follow the language chosen here; the rest of the SIMILA interface is in German. Choose a care scenario card (S1–S4) and start the calculation there.',
   simLoading: 'SIMILA is loading …', simReady: 'SIMILA is ready.', simSending: 'Handing the starting state to SIMILA …',
@@ -977,7 +978,7 @@ var I18N = {
    'Bäume aus dem Laserscan (nDSM) sind Schätzungen (Lage, Höhe, Krone) mit unbekannter Art; SIMILA behandelt sie als vorsichtige generische Samenquelle [A]. Der Kronendurchmesser ist auf das 1,2-Fache der Baumhöhe begrenzt [A]. Die Art eines Baums lässt sich vor dem Lauf wählen (SIMILA-Objekt-Reiter, „Art für die Simulation“). Straßen- und Parkbäume stammen aus dem Baumkataster der Stadt Wien; geplante Bäume sind nicht enthalten.',
    'Platzieren (✚ an der SIMILA-Karte): Gesetzte Bäume, Beete, Hecken und Bänke werden nur in diesem Browser gespeichert, getrennt je Standort; ihre Wirkung im Modell ist eine Annahme [A].',
    'Szenario-Karten sind allgemein formuliert; die übrige SIMILA-Oberfläche ist deutsch.'],
-  retryBtn: 'Erneut versuchen', h_ex: 'Beispiele', exTH: 'Beispiel laden: Tiroler Studentenheim', exTHnote: 'Das Beispiel, an dem das Modell kalibriert wurde (in SIMILA mitgeliefert).',
+  retryBtn: 'Erneut versuchen', h_ex: 'Beispiele', exTH: 'Beispiel laden: Tiroler Studentenheim', exTHnote: 'Das Beispiel, an dem das Modell kalibriert wurde (in SIMILA mitgeliefert). Es enthält die echte Lage und die kartierten Baum- und Beetpositionen der Feldkartierung Tiroler Heim, 2024 (Veröffentlichung von der Projektleitung freigegeben); keine Personendaten.',
   exSpotsNote: 'Vorbereitete Beispielorte (offene Daten, automatisch zusammengesetzt, Stand 14.12.2026) – auch nutzbar, wenn der Wiener Datenserver nicht antwortet.',
   h_sim: 'SIMILA – Pflegeszenarien durchspielen', simGerman: 'Die Szenario-Karten folgen der hier gewählten Sprache; die übrige SIMILA-Oberfläche ist deutsch. Wählen Sie eine Pflegeszenario-Karte (S1–S4) und starten Sie dort die Berechnung.',
   simLoading: 'SIMILA wird geladen …', simReady: 'SIMILA ist bereit.', simSending: 'Startzustand wird an SIMILA übergeben …',
@@ -1401,7 +1402,7 @@ var L18 = {
   map_hint: 'Drag elements with the mouse or finger, or select one and use the arrow keys (Shift = 5 m). Delete key removes it.',
   f_x: 'x (m from west)', f_y: 'y (m from south)', f_w: 'width m', f_h: 'length m', f_d: 'depth m', f_vol: 'volume l', f_roof: 'connected roof m²', f_area: 'area', f_cap: 'capacity',
   rain_h: 'Night and rain: fast-forward until tomorrow', rain_depth: 'Rain depth', rain_custom: 'other value (mm)',
-  p_med: 'ordinary rain day (median)', p_p90: 'heavy rain day (90 % value)', p_amax: 'largest daily rain of an average year',
+  p_med: 'ordinary rain day (median)', p_p90: 'a strong rain day (9 out of 10 rain days bring less)', p_amax: 'largest daily rain of an average year',
   ff: '⏩ Fast-forward until tomorrow', night: 'Night – it is raining …', morning: 'Next morning',
   bal_head: function (a) { return 'Runoff approx. <b>' + a.q + ' L</b> (range <b>' + a.lo + '–' + a.hi + ' L</b>) · rain in total ' + a.r + ' L (' + a.h + ' mm on ' + a.a + ' m²)'; },
   g_D: 'Roofs', g_W: 'Paths / sealed', g_G: 'Green', g_O: 'No data', g_Wa: 'Water',
@@ -1452,7 +1453,7 @@ var L18 = {
   map_hint: 'Elemente mit Maus oder Finger ziehen, oder eines auswählen und mit den Pfeiltasten verschieben (Umschalt = 5 m). Entf löscht es.',
   f_x: 'x (m von Westen)', f_y: 'y (m von Süden)', f_w: 'Breite m', f_h: 'Länge m', f_d: 'Tiefe m', f_vol: 'Volumen l', f_roof: 'angeschl. Dachfläche m²', f_area: 'Fläche', f_cap: 'Fassungsvermögen',
   rain_h: 'Nacht und Regen: Vorspulen bis morgen', rain_depth: 'Regenhöhe', rain_custom: 'anderer Wert (mm)',
-  p_med: 'gewöhnlicher Regentag (Median)', p_p90: 'kräftiger Regentag (90-%-Wert)', p_amax: 'größter Tagesregen eines durchschnittlichen Jahres',
+  p_med: 'gewöhnlicher Regentag (Median)', p_p90: 'kräftiger Regentag (an 9 von 10 Regentagen fällt weniger)', p_amax: 'größter Tagesregen eines durchschnittlichen Jahres',
   ff: '⏩ Vorspulen bis morgen', night: 'Nacht – es regnet …', morning: 'Am nächsten Morgen',
   bal_head: function (a) { return 'Abfluss ca. <b>' + a.q + ' l</b> (Spanne <b>' + a.lo + '–' + a.hi + ' l</b>) · Regen gesamt ' + a.r + ' l (' + a.h + ' mm auf ' + a.a + ' m²)'; },
   g_D: 'Dächer', g_W: 'Wege / versiegelt', g_G: 'Grün', g_O: 'ohne Daten', g_Wa: 'Wasser',
